@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Clock time on what matters, then unlock your apps.">
+<meta name="theme-color" content="#f1f2f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Clocked">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Clocked</title>
+<style>
+:root{color-scheme:light;--bg:#dfe3ea;--accent:#c8451c;--ink:#181b22;--dim:#5d6472;--page:#f1f2f6;--card:#fff;--line:#e3e5eb;--track:#e4e6ec;--good:#1f7a4a;--bad:#c02626}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0e12;--accent:#ff8a62;--ink:#f1f2f6;--dim:#a0a6b4;--page:#14161c;--card:#1f222b;--line:#2d313c;--track:#343947;--good:#5fcf94;--bad:#ff7b7b}}
+#phone[data-theme=light]{color-scheme:light;--ink:#181b22;--dim:#5d6472;--page:#f1f2f6;--card:#fff;--line:#e3e5eb;--track:#e4e6ec;--good:#1f7a4a;--bad:#c02626}
+#phone[data-theme=dark]{color-scheme:dark;--ink:#f1f2f6;--dim:#a0a6b4;--page:#14161c;--card:#1f222b;--line:#2d313c;--track:#343947;--good:#5fcf94;--bad:#ff7b7b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:40px;align-items:center;justify-content:center;padding:24px 16px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.num{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#phone{width:min(390px,100%);height:min(800px,calc(100vh - 48px));min-height:620px;border:10px solid #111319;box-shadow:0 0 0 1px #3a3f4c;border-radius:52px;background:var(--page);overflow:hidden;display:flex;flex-direction:column;position:relative;color:var(--ink);font-size:calc(16px*var(--ts,1))}
+.scroll{flex:1;overflow:auto;scrollbar-width:thin;padding:28px 18px 20px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.top h1{font-size:calc(32px*var(--ts,1));letter-spacing:-.02em}
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);flex:none}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;display:block;width:100%;text-align:left}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dim{color:var(--dim)}.small{font-size:calc(14px*var(--ts,1))}.bad{color:var(--bad)}.good{color:var(--good)}
+.play{width:44px;height:44px;border-radius:50%;background:var(--c);color:var(--on);display:grid;place-items:center;flex:none}
+.bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;border-radius:5px;background:var(--c)}
+.name{font-size:calc(20px*var(--ts,1));font-weight:650;text-align:left;overflow-wrap:anywhere}
+.first{font-size:calc(13px*var(--ts,1));font-weight:650;color:var(--read)}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card);padding:6px 0 14px}
+nav button{flex:1;min-width:0;min-height:48px;font-size:12px;font-weight:600;color:var(--dim);display:grid;justify-items:center;gap:2px}
+nav button[aria-current]{color:var(--accent)}
+svg{width:22px;height:22px;fill:currentColor}
+.full{overflow-x:hidden!important;flex:1;display:flex;flex-direction:column;padding:28px 24px 28px;gap:20px;overflow:auto}
+.main{background:var(--c,var(--ink));color:var(--on,#fff);border-radius:16px;min-height:54px;width:100%;font-weight:650}
+.second{background:var(--card);color:var(--read);border-radius:16px;min-height:54px;width:100%;font-weight:650;flex:none}
+.link{min-height:44px;text-align:left;color:var(--accent);font-weight:600}
+.ring{position:relative;width:270px;margin:auto}
+.ring svg{width:100%;height:auto;fill:none;display:block}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.big{font-size:calc(50px*var(--ts,1));font-weight:650;line-height:1.1}
+.sect{font-size:calc(14px*var(--ts,1));font-weight:600;color:var(--dim);margin:20px 4px 8px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=text],input[type=date]{width:100%;border:1px solid var(--line);background:var(--page);border-radius:12px;padding:12px;min-height:48px}
+input[type=range]{margin:0;width:100%;height:44px;accent-color:var(--c)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent)}
+.sw{width:36px;height:36px;border-radius:50%;background:var(--c);border:3px solid var(--card);outline:1px solid var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;inset:-7px -4px}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink);outline:0}
+.rainbow{background:radial-gradient(circle,var(--c) 0 7px,var(--card) 7.5px 9px,transparent 9.5px),conic-gradient(from 90deg,red,#ff0,lime,aqua,blue,#f0f,red)}
+.swatches{display:flex;justify-content:space-between;margin-top:14px;padding:4px 0}
+.turn{display:grid}[aria-expanded=true] .turn{transform:rotate(180deg)}
+.note{color:var(--dim);font-size:calc(14px*var(--ts,1));padding:0 4px}
+.total{font-size:calc(28px*var(--ts,1))}.ask{font-size:calc(28px*var(--ts,1));line-height:1.2;overflow-wrap:anywhere}.read{color:var(--accent);white-space:nowrap}
+.set{min-height:48px;border-bottom:1px solid var(--line);padding:6px 0}.card>.set:first-child{padding-top:0}.card>.set:last-child{border:0;padding-bottom:0}
+select{font:inherit;color:var(--accent);background:var(--card);border:0;min-height:44px;min-width:0;flex:0 1 auto;text-align:right;text-overflow:ellipsis;cursor:pointer}
+.wheels{display:flex;justify-content:center;align-items:center;gap:10px;height:200px;margin:8px 0;position:relative;isolation:isolate;font-weight:600}
+.wheels::before{content:"";position:absolute;left:0;right:0;top:80px;height:40px;border-radius:10px;background:var(--page);z-index:-1}
+.wheel{height:200px;width:72px;padding:80px 0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;cursor:grab;user-select:none;border-radius:10px;perspective:300px;font-weight:400}
+.wheel::-webkit-scrollbar{display:none}
+.wheel div{height:40px;line-height:40px;font-size:24px;text-align:right;padding-right:14px;scroll-snap-align:center}
+#disc{width:min(280px,100%);aspect-ratio:1;margin:0 auto;border-radius:50%;position:relative;touch-action:none;cursor:crosshair;flex:none;--shade:0;background:linear-gradient(rgb(0 0 0/var(--shade)),rgb(0 0 0/var(--shade))),radial-gradient(closest-side,#fff,transparent),conic-gradient(from 90deg,red,#ff0,lime,aqua,blue,#f0f,red)}
+#dot{position:absolute;width:32px;height:32px;margin:-16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px rgb(0 0 0/.5);pointer-events:none}
+#chip{min-height:54px;border-radius:16px;display:grid;place-items:center;font-weight:650;padding:8px 16px;outline:1px solid var(--line)}
+.chart{height:150px;margin-top:16px;overflow:hidden;touch-action:pan-y;cursor:grab;user-select:none}
+.chart *{pointer-events:none}
+.strip{display:flex;height:100%;width:300%;transform:translateX(-33.3333%)}
+.panel{width:33.3333%;display:flex;flex-direction:column;justify-content:flex-end}
+.bars{display:flex}
+.col{flex:1;min-width:0;align-items:center;display:flex;flex-direction:column;justify-content:flex-end;gap:1px}
+.days{display:flex;height:26px;padding-top:4px;white-space:nowrap}.days span{min-width:0}
+.range{display:flex;align-items:center;text-align:center}.range>div{min-width:96px}
+.arrow{width:36px;height:44px;display:grid;place-items:center;color:var(--accent);transform:rotate(90deg)}.arrow.next{transform:rotate(-90deg)}
+.col i{display:block;width:76%;min-height:3px;flex:none;background:var(--c);border-radius:min(3px,20%)}
+.lock{flex:1;font-size:16px;background:linear-gradient(#26304a,#5b4a63);color:#fff;display:flex;flex-direction:column;padding:56px 16px 24px;text-align:center}
+.lock.aod{background:#000;color:#cfd3dc}
+.lock time{font-size:84px;font-weight:600;line-height:1}
+.live{margin-top:auto;background:#000;border-radius:24px;padding:16px;text-align:left;color:#fff}
+.aod .live{outline:1px solid #2a2d35}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 12px;padding-top:24px}
+.apps button{font-size:13px;display:grid;justify-items:center;gap:6px;color:#fff}
+.apps b{width:58px;height:58px;border-radius:15px;background:var(--c);display:grid;place-items:center;font-size:24px;position:relative}
+.apps .shut b{filter:brightness(.45)}
+.shield{flex:1;background:#15171c;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:32px;text-align:center}
+aside{width:min(300px,100%)}
+aside h2{font-size:22px;letter-spacing:-.01em;margin-bottom:6px}
+aside button{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:12px;background:var(--card);font-weight:600;padding:0 16px;text-align:left}
+#clock{margin:16px 0 4px;font-weight:650}
+/* The web app: the preview's screens, filling a real phone. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{display:block;padding:0;min-height:0;background:var(--card);touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+#phone{width:100%;max-width:520px;height:100vh;height:100dvh;min-height:0;margin:0 auto;border:0;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top)}
+#phone nav{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#phone .full{padding-bottom:max(28px,env(safe-area-inset-bottom))}
+button,nav,.card strong,h1,h2{-webkit-user-select:none;user-select:none}
+.scroll,.full{overscroll-behavior:contain}
+/* Under 16px, an iPhone zooms the page in when you tap a box. */
+input[type=text],input[type=date],select{font-size:max(16px,1em)}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;display:block;text-align:left}
+a.go{display:grid;place-items:center;text-align:center;text-decoration:none;min-height:50px;border-radius:14px;font-weight:650;background:var(--accent);color:var(--onaccent);margin-top:14px;padding:8px 14px}
+a.link{display:grid;align-items:center;text-decoration:none}
+.steps{margin:0;padding-left:24px;display:grid;gap:12px}
+</style>
+</head>
+<body>
+<main id="phone" aria-label="Clocked"></main>
+
+<script>
+// The same rules as ios/Shared/Planner.swift, for the browser preview.
+// If you change a rule in one, change it in the other.
+(function (root) {
+  const MIN_GOAL = 5, MAX_GOAL = 240, MAX_RUN = 8 * 3600e3, EMERGENCY = 5 * 60e3;
+
+  const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+  const dayDiff = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / 864e5);
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+  const emptyState = () => ({ subjects: [], sessions: [], running: null, onBreak: null, pendingCheckIn: null, unlockedOn: null, emergencyStartedAt: null });
+
+  const goalMinutes = (s, now) => s.nextGoal && now >= s.nextGoal.from ? s.nextGoal.minutes : s.goalMinutes;
+
+  const runEnd = (run, now) => Math.max(run.start, Math.min(now, run.start + MAX_RUN));
+
+  // What the stopwatch shows: this run, plus the time before any breaks.
+  const elapsed = (run, now) => (run.before || 0) + (runEnd(run, now) - run.start) / 1000;
+
+  function seconds(state, id, from, to, now) {
+    const all = state.sessions.filter(x => x.subjectID === id).map(x => [x.start, x.end]);
+    if (state.running && state.running.subjectID === id) all.push([state.running.start, runEnd(state.running, now)]);
+    return all.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, to) - Math.max(a, from)), 0) / 1000;
+  }
+  const secondsOnDay = (state, id, day, now) => seconds(state, id, startOfDay(day), addDays(startOfDay(day), 1), now);
+  const secondsToday = (state, id, now) => secondsOnDay(state, id, now, now);
+  const totalSeconds = (state, id, now) => seconds(state, id, -Infinity, Infinity, now);
+
+  const active = state => state.subjects.filter(s => s.percentDone < 100);
+  const isMet = (state, s, now) => secondsToday(state, s.id, now) >= goalMinutes(s, now) * 60;
+  const unmet = (state, now) => active(state).filter(s => !isMet(state, s, now));
+  const goalsDone = (state, now) => unmet(state, now).length === 0;
+  const unlockedToday = (state, now) => state.unlockedOn != null && startOfDay(state.unlockedOn) === startOfDay(now);
+  const emergencyActive = (state, now) => state.emergencyStartedAt != null && now >= state.emergencyStartedAt && now < state.emergencyStartedAt + EMERGENCY;
+  const emergencyAvailable = (state, now) => state.emergencyStartedAt == null || startOfDay(state.emergencyStartedAt) !== startOfDay(now);
+  const isBlocked = (state, now) => !goalsDone(state, now) && !unlockedToday(state, now) && !emergencyActive(state, now);
+
+  function prioritized(state, now) {
+    const key = s => [isMet(state, s, now) ? 1 : 0, s.deadline == null ? Infinity : startOfDay(s.deadline), s.percentDone];
+    return active(state).map(s => ({ s, k: key(s) })).sort((a, b) => {
+      for (let i = 0; i < 3; i++) if (a.k[i] !== b.k[i]) return a.k[i] < b.k[i] ? -1 : 1;
+      return a.s.name.localeCompare(b.s.name);
+    }).map(x => x.s);
+  }
+
+  // Working days left, counting from tomorrow through the deadline.
+  const daysLeft = (deadline, now) => Math.max(1, dayDiff(now, deadline));
+
+  function plan(state, s, percent, now) {
+    const today = goalMinutes(s, now);
+    const spent = totalSeconds(state, s.id, now) / 60;
+    if (percent <= 0 || percent >= 100 || spent <= 0) return { minutes: today, needed: null, tooMuch: false };
+    const remaining = spent / percent * (100 - percent);
+    if (s.deadline != null) {
+      const needed = remaining / daysLeft(s.deadline, now);
+      return { minutes: clamp(Math.ceil(needed / 5 - 1e-9) * 5, MIN_GOAL, MAX_GOAL), needed, tooMuch: needed > MAX_GOAL };
+    }
+    const eased = clamp(remaining / 7, today * 0.75, today * 1.25);
+    return { minutes: clamp(Math.round(eased / 5) * 5, MIN_GOAL, MAX_GOAL), needed: null, tooMuch: false };
+  }
+
+  const find = (state, id) => state.subjects.find(s => s.id === id);
+
+  function start(state, id, now) {
+    if (state.running || state.onBreak || !find(state, id)) return;
+    state.running = { subjectID: id, start: now };
+    state.pendingCheckIn = null;
+  }
+  function bank(state, now) {
+    const run = state.running;
+    state.sessions.push({ id: String(run.start), subjectID: run.subjectID, start: run.start, end: runEnd(run, now) });
+    state.running = null;
+  }
+  function stop(state, now) {
+    const current = state.running || state.onBreak;
+    if (!current) return;
+    if (state.running) bank(state, now);
+    state.onBreak = null;
+    state.pendingCheckIn = current.subjectID;
+  }
+  // Breaks aren't counted. The stopwatch waits for you to come back, even after the break is over.
+  function startBreak(state, minutes, now) {
+    const run = state.running;
+    if (!run) return;
+    state.onBreak = { subjectID: run.subjectID, end: now + minutes * 60e3, before: elapsed(run, now) };
+    bank(state, now);
+  }
+  function endBreak(state, now) {
+    const pause = state.onBreak;
+    if (!pause) return;
+    state.running = { subjectID: pause.subjectID, start: now, before: pause.before };
+    state.onBreak = null;
+  }
+  function checkIn(state, id, percent, now) {
+    const s = find(state, id);
+    if (s) {
+      const p = plan(state, s, percent, now);
+      s.goalMinutes = goalMinutes(s, now);
+      s.percentDone = clamp(percent, 0, 100);
+      s.nextGoal = percent >= 100 ? null : { minutes: p.minutes, from: addDays(startOfDay(now), 1) };
+    }
+    if (state.pendingCheckIn === id) state.pendingCheckIn = null;
+  }
+  // Raising a goal counts now; lowering it waits until tomorrow.
+  function setGoal(s, minutes, now) {
+    const today = goalMinutes(s, now);
+    minutes = clamp(minutes, MIN_GOAL, MAX_GOAL);
+    s.goalMinutes = Math.max(today, minutes);
+    s.nextGoal = minutes < today ? { minutes, from: addDays(startOfDay(now), 1) } : null;
+  }
+  // Once the day's goals are done, apps stay open until midnight.
+  function recordUnlock(state, now) {
+    if (active(state).length && goalsDone(state, now) && !unlockedToday(state, now)) { state.unlockedOn = now; return true; }
+    return false;
+  }
+  function useEmergency(state, now) {
+    if (isBlocked(state, now) && emergencyAvailable(state, now)) state.emergencyStartedAt = now;
+  }
+  // When the running stopwatch will finish the last goal, if it will.
+  function goalUnlockDate(state, now) {
+    const left = unmet(state, now);
+    if (!state.running || left.length !== 1 || left[0].id !== state.running.subjectID) return null;
+    return now + (goalMinutes(left[0], now) * 60 - secondsToday(state, left[0].id, now)) * 1000;
+  }
+
+  root.Planner = { emptyState, startOfDay, addDays, dayDiff, goalMinutes, seconds, secondsOnDay, secondsToday, totalSeconds, active, isMet, unmet, goalsDone,
+    unlockedToday, emergencyActive, emergencyAvailable, isBlocked, prioritized, daysLeft, plan, find, elapsed, start, stop, startBreak, endBreak, checkIn, setGoal, recordUnlock, useEmergency,
+    goalUnlockDate, MIN_GOAL, MAX_GOAL, EMERGENCY };
+  if (typeof module !== 'undefined') module.exports = root.Planner;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+// Every word the app shows, in each language. The iPhone app uses this list too:
+// after changing it, run: node ios/tools/make-project.js
+// Order in each row: Spanish, French, German, Portuguese, Chinese (Simplified).
+(function (root) {
+  const LANGUAGES = [['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['de', 'Deutsch'], ['pt', 'Português'], ['zh-Hans', '简体中文']];
+  const WORDS = {
+    "{0}h": ["{0} h", "{0} h", "{0} h", "{0} h", "{0}小时"],
+    "{0}m": ["{0} min", "{0} min", "{0} min", "{0} min", "{0}分钟"],
+    "{0}h {1}m": ["{0} h {1} min", "{0} h {1} min", "{0} h {1} min", "{0} h {1} min", "{0}小时{1}分钟"],
+    "hours": ["horas", "heures", "Std.", "horas", "小时"],
+    "min": ["min", "min", "Min.", "min", "分钟"],
+
+    "Home": ["Inicio", "Accueil", "Start", "Início", "主页"],
+    "Hours": ["Horas", "Heures", "Stunden", "Horas", "时长"],
+    "Blocking": ["Bloqueo", "Blocage", "Sperre", "Bloqueio", "屏蔽"],
+    "Settings": ["Ajustes", "Réglages", "Einstellungen", "Ajustes", "设置"],
+
+    "Today": ["Hoy", "Aujourd’hui", "Heute", "Hoje", "今天"],
+    "Add subject": ["Añadir tema", "Ajouter un sujet", "Thema hinzufügen", "Adicionar tema", "添加科目"],
+    "Add a subject": ["Añadir un tema", "Ajouter un sujet", "Thema hinzufügen", "Adicionar um tema", "添加科目"],
+    "No subjects yet": ["Aún no hay temas", "Aucun sujet pour l’instant", "Noch keine Themen", "Nenhum tema ainda", "还没有科目"],
+    "Add something you want to spend time on, like math or guitar.": ["Añade algo a lo que quieras dedicar tiempo, como matemáticas o guitarra.", "Ajoutez une activité à laquelle consacrer du temps, comme les maths ou la guitare.", "Füge etwas hinzu, wofür du dir Zeit nehmen willst, etwa Mathe oder Gitarre.", "Adicione algo a que queira dedicar tempo, como matemática ou violão.", "添加你想花时间做的事，比如数学或吉他。"],
+    "Edit": ["Editar", "Modifier", "Bearbeiten", "Editar", "编辑"],
+    "Edit {0}": ["Editar {0}", "Modifier {0}", "{0} bearbeiten", "Editar {0}", "编辑{0}"],
+    "Start {0}": ["Empezar {0}", "Démarrer {0}", "{0} starten", "Começar {0}", "开始{0}"],
+    "Do this first": ["Haz esto primero", "À faire en premier", "Das zuerst", "Faça isto primeiro", "先做这个"],
+    "Overdue": ["Atrasado", "En retard", "Überfällig", "Atrasado", "已过期"],
+    "Due today": ["Vence hoy", "Pour aujourd’hui", "Heute fällig", "Vence hoje", "今天截止"],
+    "Due tomorrow": ["Vence mañana", "Pour demain", "Morgen fällig", "Vence amanhã", "明天截止"],
+    "Due in {0} days": ["Vence en {0} días", "Dans {0} jours", "Fällig in {0} Tagen", "Vence em {0} dias", "{0}天后截止"],
+    "{0} of {1} today": ["{0} de {1} hoy", "{0} sur {1} aujourd’hui", "{0} von {1} heute", "{0} de {1} hoje", "今天 {0} / {1}"],
+    "Done": ["Listo", "Terminé", "Fertig", "Pronto", "完成"],
+    "{0}% done": ["{0}% hecho", "{0} % fait", "{0} % geschafft", "{0}% feito", "已完成 {0}%"],
+    "Finished": ["Terminados", "Terminés", "Abgeschlossen", "Concluídos", "已完成"],
+    "Reopen": ["Reabrir", "Rouvrir", "Wieder öffnen", "Reabrir", "重新打开"],
+    "Delete": ["Eliminar", "Supprimer", "Löschen", "Apagar", "删除"],
+
+    "Games and social are locked": ["Juegos y redes bloqueados", "Jeux et réseaux bloqués", "Spiele und Social Media gesperrt", "Jogos e redes bloqueados", "游戏和社交应用已锁定"],
+    "Your apps are open": ["Tus apps están abiertas", "Vos apps sont ouvertes", "Deine Apps sind offen", "Seus apps estão liberados", "你的应用已解锁"],
+    "Blocking isn't set up": ["El bloqueo no está configurado", "Le blocage n’est pas configuré", "Sperre ist nicht eingerichtet", "O bloqueio não está configurado", "尚未设置屏蔽"],
+    "Choose apps in the Blocking tab.": ["Elige apps en la pestaña Bloqueo.", "Choisissez des apps dans l’onglet Blocage.", "Wähle Apps im Tab „Sperre“.", "Escolha apps na aba Bloqueio.", "请在“屏蔽”标签页选择应用。"],
+    "Emergency unlock ends in {0}": ["El desbloqueo de emergencia acaba en {0}", "Le déblocage d’urgence se termine dans {0}", "Notfall-Freigabe endet in {0}", "O desbloqueio de emergência acaba em {0}", "紧急解锁剩余 {0}"],
+    "Emergency unlock ends in": ["El desbloqueo de emergencia acaba en", "Le déblocage d’urgence se termine dans", "Notfall-Freigabe endet in", "O desbloqueio de emergência acaba em", "紧急解锁剩余"],
+    "1 goal left today": ["Queda 1 meta hoy", "1 objectif restant aujourd’hui", "Heute noch 1 Ziel", "Falta 1 meta hoje", "今天还剩1个目标"],
+    "{0} goals left today": ["Quedan {0} metas hoy", "{0} objectifs restants aujourd’hui", "Heute noch {0} Ziele", "Faltam {0} metas hoje", "今天还剩{0}个目标"],
+    "Everything for today is done.": ["Todo lo de hoy está hecho.", "Tout est fait pour aujourd’hui.", "Für heute ist alles erledigt.", "Tudo de hoje está feito.", "今天的任务都完成了。"],
+    "Open until midnight.": ["Abiertas hasta medianoche.", "Ouvertes jusqu’à minuit.", "Offen bis Mitternacht.", "Liberados até meia-noite.", "午夜前保持解锁。"],
+
+    "Last 7 days": ["Últimos 7 días", "7 derniers jours", "Letzte 7 Tage", "Últimos 7 dias", "最近7天"],
+    "Last {0} weeks": ["Últimas {0} semanas", "{0} dernières semaines", "Letzte {0} Wochen", "Últimas {0} semanas", "最近{0}周"],
+    "Earlier": ["Antes", "Avant", "Früher", "Antes", "更早"],
+    "Later": ["Después", "Après", "Später", "Depois", "更晚"],
+    "Zoom in": ["Acercar", "Zoom avant", "Vergrößern", "Aproximar", "放大"],
+    "Zoom out": ["Alejar", "Zoom arrière", "Verkleinern", "Afastar", "缩小"],
+    "Hours for {0}": ["Horas: {0}", "Heures : {0}", "Stunden: {0}", "Horas: {0}", "时长：{0}"],
+    "All time": ["Total", "Depuis le début", "Insgesamt", "Total", "全部时间"],
+    "History": ["Historial", "Historique", "Verlauf", "Histórico", "历史记录"],
+    "{0} to {1}": ["{0} a {1}", "{0} à {1}", "{0} bis {1}", "{0} às {1}", "{0} 至 {1}"],
+    "Your hours show up here after you stop the stopwatch.": ["Tus horas aparecen aquí cuando paras el cronómetro.", "Vos heures s’affichent ici après l’arrêt du chronomètre.", "Deine Stunden erscheinen hier, sobald du die Stoppuhr anhältst.", "Suas horas aparecem aqui quando você para o cronômetro.", "停止秒表后，时长会显示在这里。"],
+    "Deleted subject": ["Tema eliminado", "Sujet supprimé", "Gelöschtes Thema", "Tema apagado", "已删除的科目"],
+
+    "Blocked until your goals are done": ["Bloqueado hasta cumplir tus metas", "Bloqué jusqu’à la fin de vos objectifs", "Gesperrt, bis deine Ziele erreicht sind", "Bloqueado até cumprir suas metas", "完成目标前屏蔽"],
+    "Games": ["Juegos", "Jeux", "Spiele", "Jogos", "游戏"],
+    "Social": ["Redes sociales", "Réseaux sociaux", "Soziale Netzwerke", "Redes sociais", "社交"],
+    "On the iPhone you pick these yourself from Apple's app list. You can't change them while apps are locked.": ["En el iPhone los eliges tú en la lista de apps de Apple. No puedes cambiarlos mientras las apps estén bloqueadas.", "Sur l’iPhone, vous les choisissez dans la liste d’apps d’Apple. Impossible de les modifier tant que les apps sont bloquées.", "Auf dem iPhone wählst du sie selbst aus Apples App-Liste. Solange Apps gesperrt sind, kannst du nichts ändern.", "No iPhone, você escolhe na lista de apps da Apple. Não dá para mudar enquanto os apps estão bloqueados.", "在iPhone上，你可以从Apple的应用列表中自行选择。应用锁定期间无法更改。"],
+    "The App Group isn't set up, so blocking won't work. See the setup steps.": ["El App Group no está configurado, así que el bloqueo no funcionará. Consulta los pasos de configuración.", "L’App Group n’est pas configuré, le blocage ne fonctionnera donc pas. Consultez les étapes de configuration.", "Die App Group ist nicht eingerichtet, daher funktioniert die Sperre nicht. Siehe Einrichtungsschritte.", "O App Group não está configurado, então o bloqueio não vai funcionar. Veja os passos de configuração.", "App Group尚未设置，屏蔽无法工作。请查看设置步骤。"],
+    "Turn on Screen Time access": ["Activar el acceso a Tiempo de uso", "Activer l’accès à Temps d’écran", "Zugriff auf Bildschirmzeit aktivieren", "Ativar o acesso ao Tempo de Uso", "开启屏幕使用时间访问权限"],
+    "Apple requires this before Clocked can block apps. Clocked can't see which apps you pick or what you do in them.": ["Apple lo exige para que Clocked pueda bloquear apps. Clocked no ve qué apps eliges ni lo que haces en ellas.", "Apple l’exige pour que Clocked puisse bloquer des apps. Clocked ne voit ni les apps choisies ni ce que vous y faites.", "Apple verlangt das, bevor Clocked Apps sperren kann. Clocked sieht nicht, welche Apps du wählst oder was du darin tust.", "A Apple exige isso para o Clocked bloquear apps. O Clocked não vê quais apps você escolhe nem o que faz neles.", "Apple要求先开启此权限，Clocked才能屏蔽应用。Clocked看不到你选了哪些应用，也看不到你在其中做什么。"],
+    "Change blocked apps": ["Cambiar apps bloqueadas", "Modifier les apps bloquées", "Gesperrte Apps ändern", "Mudar apps bloqueados", "更改屏蔽的应用"],
+    "Choose apps to block": ["Elegir apps para bloquear", "Choisir les apps à bloquer", "Apps zum Sperren wählen", "Escolher apps para bloquear", "选择要屏蔽的应用"],
+    "Categories": ["Categorías", "Catégories", "Kategorien", "Categorias", "类别"],
+    "Single apps": ["Apps sueltas", "Apps individuelles", "Einzelne Apps", "Apps avulsos", "单个应用"],
+    "Websites": ["Sitios web", "Sites web", "Websites", "Sites", "网站"],
+    "You can change this after today's goals are done.": ["Podrás cambiarlo cuando cumplas las metas de hoy.", "Vous pourrez le modifier une fois les objectifs du jour atteints.", "Das kannst du ändern, sobald die heutigen Ziele erreicht sind.", "Você pode mudar isto depois de cumprir as metas de hoje.", "完成今天的目标后才能更改。"],
+    "Pick the Games and Social categories, plus anything else that distracts you.": ["Elige las categorías Juegos y Redes sociales, y cualquier otra cosa que te distraiga.", "Choisissez les catégories Jeux et Réseaux sociaux, et tout ce qui vous distrait.", "Wähle die Kategorien Spiele und Soziale Netzwerke sowie alles andere, was dich ablenkt.", "Escolha as categorias Jogos e Redes sociais, e o que mais distrair você.", "选择游戏和社交类别，以及其他让你分心的应用。"],
+    "Emergency": ["Emergencia", "Urgence", "Notfall", "Emergência", "紧急情况"],
+    "Unlock for 5 minutes": ["Desbloquear 5 minutos", "Débloquer pendant 5 minutes", "Für 5 Minuten freigeben", "Desbloquear por 5 minutos", "解锁5分钟"],
+    "Use today's emergency unlock?": ["¿Usar el desbloqueo de emergencia de hoy?", "Utiliser le déblocage d’urgence du jour ?", "Heutige Notfall-Freigabe nutzen?", "Usar o desbloqueio de emergência de hoje?", "使用今天的紧急解锁？"],
+    "You get one of these a day.": ["Tienes uno al día.", "Vous en avez un par jour.", "Du hast eine pro Tag.", "Você tem um por dia.", "每天只有一次机会。"],
+    "You've used today's. You get another tomorrow.": ["Ya usaste el de hoy. Mañana tendrás otro.", "Celui d’aujourd’hui est utilisé. Vous en aurez un autre demain.", "Die heutige ist verbraucht. Morgen bekommst du eine neue.", "Você já usou o de hoje. Amanhã tem outro.", "今天的已用完，明天会有新的一次。"],
+    "Screen Time access wasn't turned on, so apps can't be blocked yet. ({0})": ["No se activó el acceso a Tiempo de uso, así que aún no se pueden bloquear apps. ({0})", "L’accès à Temps d’écran n’a pas été activé, les apps ne peuvent donc pas encore être bloquées. ({0})", "Der Zugriff auf Bildschirmzeit wurde nicht aktiviert, daher können Apps noch nicht gesperrt werden. ({0})", "O acesso ao Tempo de Uso não foi ativado, então ainda não dá para bloquear apps. ({0})", "屏幕使用时间访问权限未开启，暂时无法屏蔽应用。（{0}）"],
+    "The midnight reset couldn't be set up. Apps will lock again when you next open Clocked.": ["No se pudo configurar el reinicio de medianoche. Las apps se bloquearán de nuevo cuando abras Clocked.", "La remise à zéro de minuit n’a pas pu être configurée. Les apps se bloqueront à la prochaine ouverture de Clocked.", "Der Neustart um Mitternacht konnte nicht eingerichtet werden. Apps werden wieder gesperrt, wenn du Clocked das nächste Mal öffnest.", "Não foi possível configurar a renovação da meia-noite. Os apps voltam a ser bloqueados quando você abrir o Clocked.", "无法设置午夜重置。下次打开Clocked时应用会重新锁定。"],
+    "The lock screen stopwatch couldn't start. Your time is still being counted.": ["No se pudo iniciar el cronómetro de la pantalla bloqueada. Tu tiempo se sigue contando.", "Le chronomètre de l’écran verrouillé n’a pas pu démarrer. Votre temps est quand même compté.", "Die Stoppuhr auf dem Sperrbildschirm konnte nicht starten. Deine Zeit wird trotzdem gezählt.", "O cronômetro da tela bloqueada não iniciou. Seu tempo continua sendo contado.", "锁屏秒表无法启动，但仍在为你计时。"],
+
+    "Hide stopwatch": ["Ocultar cronómetro", "Masquer le chronomètre", "Stoppuhr ausblenden", "Ocultar cronômetro", "隐藏秒表"],
+    "{0}% of today's goal": ["{0}% de la meta de hoy", "{0} % de l’objectif du jour", "{0} % des Tagesziels", "{0}% da meta de hoje", "今日目标的{0}%"],
+    "Goal done. Everything from here is extra.": ["Meta cumplida. Lo que sigue es extra.", "Objectif atteint. Le reste est du bonus.", "Ziel erreicht. Alles Weitere ist ein Extra.", "Meta cumprida. Daqui em diante é extra.", "目标已完成，之后都是额外的。"],
+    "Stop": ["Parar", "Arrêter", "Stopp", "Parar", "停止"],
+    "Today's goal: {0}": ["Meta de hoy: {0}", "Objectif du jour : {0}", "Heutiges Ziel: {0}", "Meta de hoje: {0}", "今日目标：{0}"],
+
+    "About how much of {0} is done?": ["¿Cuánto llevas hecho de {0}, más o menos?", "Quelle part de {0} est faite, environ ?", "Wie viel von {0} ist ungefähr geschafft?", "Quanto de {0} está feito, mais ou menos?", "{0}大约完成了多少？"],
+    "Think of the whole job, not just today.": ["Piensa en todo el trabajo, no solo en hoy.", "Pensez à l’ensemble du travail, pas seulement à aujourd’hui.", "Denk an die ganze Arbeit, nicht nur an heute.", "Pense no trabalho todo, não só em hoje.", "请考虑全部工作，而不只是今天。"],
+    "Percent done": ["Porcentaje hecho", "Pourcentage fait", "Prozent erledigt", "Porcentagem feita", "完成百分比"],
+    "Clocked needs some progress before it can adjust your goal.": ["Clocked necesita algo de avance para ajustar tu meta.", "Clocked a besoin d’un peu de progrès pour ajuster votre objectif.", "Clocked braucht etwas Fortschritt, um dein Ziel anzupassen.", "O Clocked precisa de algum progresso para ajustar sua meta.", "有一些进展后，Clocked才能调整你的目标。"],
+    "To finish on time you'd need about {0} a day. Consider moving the deadline.": ["Para acabar a tiempo necesitarías unas {0} al día. Plantéate mover la fecha límite.", "Pour finir à temps, il faudrait environ {0} par jour. Pensez à repousser l’échéance.", "Um rechtzeitig fertig zu werden, bräuchtest du etwa {0} pro Tag. Verschiebe eventuell die Frist.", "Para acabar a tempo, você precisaria de cerca de {0} por dia. Considere mudar o prazo.", "要按时完成，每天约需{0}。可以考虑推迟截止日期。"],
+    "At this pace, that finishes it by the deadline.": ["A este ritmo, acabarás antes de la fecha límite.", "À ce rythme, ce sera fini avant l’échéance.", "In diesem Tempo wirst du bis zur Frist fertig.", "Nesse ritmo, você termina até o prazo.", "按这个速度，可以在截止日期前完成。"],
+    "Based on your pace. Without a deadline, goals change a little at a time.": ["Según tu ritmo. Sin fecha límite, las metas cambian poco a poco.", "Selon votre rythme. Sans échéance, les objectifs changent petit à petit.", "Nach deinem Tempo. Ohne Frist ändern sich Ziele nur langsam.", "Com base no seu ritmo. Sem prazo, as metas mudam aos poucos.", "根据你的速度计算。没有截止日期时，目标会慢慢调整。"],
+    "All done": ["Todo hecho", "Tout est fait", "Alles geschafft", "Tudo feito", "全部完成"],
+    "It moves to Finished and stops counting toward your goals.": ["Pasa a Terminados y deja de contar para tus metas.", "Il passe dans Terminés et ne compte plus dans vos objectifs.", "Es kommt zu „Abgeschlossen“ und zählt nicht mehr zu deinen Zielen.", "Vai para Concluídos e deixa de contar nas suas metas.", "它会移到“已完成”，不再计入你的目标。"],
+    "Tomorrow's goal: {0}": ["Meta de mañana: {0}", "Objectif de demain : {0}", "Ziel für morgen: {0}", "Meta de amanhã: {0}", "明日目标：{0}"],
+    "Save": ["Guardar", "Enregistrer", "Sichern", "Salvar", "保存"],
+    "Skip and keep my goal": ["Omitir y mantener mi meta", "Passer et garder mon objectif", "Überspringen und Ziel behalten", "Pular e manter minha meta", "跳过并保持目标不变"],
+
+    "Cancel": ["Cancelar", "Annuler", "Abbrechen", "Cancelar", "取消"],
+    "Edit subject": ["Editar tema", "Modifier le sujet", "Thema bearbeiten", "Editar tema", "编辑科目"],
+    "New subject": ["Nuevo tema", "Nouveau sujet", "Neues Thema", "Novo tema", "新科目"],
+    "Name": ["Nombre", "Nom", "Name", "Nome", "名称"],
+    "Math, guitar, reading…": ["Matemáticas, guitarra, lectura…", "Maths, guitare, lecture…", "Mathe, Gitarre, Lesen …", "Matemática, violão, leitura…", "数学、吉他、阅读…"],
+    "Daily goal": ["Meta diaria", "Objectif quotidien", "Tagesziel", "Meta diária", "每日目标"],
+    "Lower goals start tomorrow.": ["Las metas más bajas empiezan mañana.", "Un objectif réduit commence demain.", "Niedrigere Ziele gelten ab morgen.", "Metas menores começam amanhã.", "降低的目标从明天开始生效。"],
+    "This changes on its own as you tell Clocked how much is done.": ["Cambia sola cuando le dices a Clocked cuánto llevas hecho.", "Il s’ajuste tout seul quand vous indiquez votre avancement.", "Es passt sich an, wenn du Clocked sagst, wie viel geschafft ist.", "Muda sozinha conforme você diz ao Clocked quanto está feito.", "当你告诉Clocked完成了多少，它会自动调整。"],
+    "Deadline": ["Fecha límite", "Échéance", "Frist", "Prazo", "截止日期"],
+    "Due date": ["Fecha de entrega", "Date d’échéance", "Fällig am", "Data de entrega", "到期日"],
+    "The soonest deadline goes to the top of your list.": ["La fecha límite más próxima va arriba en tu lista.", "L’échéance la plus proche passe en haut de la liste.", "Die nächste Frist steht ganz oben in deiner Liste.", "O prazo mais próximo vai para o topo da lista.", "最近的截止日期会排在列表最前面。"],
+    "Color": ["Color", "Couleur", "Farbe", "Cor", "颜色"],
+    "Coral": ["Coral", "Corail", "Koralle", "Coral", "珊瑚色"],
+    "Teal": ["Verde azulado", "Bleu canard", "Petrol", "Verde-azulado", "青色"],
+    "Blue": ["Azul", "Bleu", "Blau", "Azul", "蓝色"],
+    "Gold": ["Dorado", "Doré", "Gold", "Dourado", "金色"],
+    "Plum": ["Ciruela", "Prune", "Pflaume", "Ameixa", "梅紫色"],
+    "Green": ["Verde", "Vert", "Grün", "Verde", "绿色"],
+    "Delete subject": ["Eliminar tema", "Supprimer le sujet", "Thema löschen", "Apagar tema", "删除科目"],
+    "Delete {0}?": ["¿Eliminar {0}?", "Supprimer {0} ?", "{0} löschen?", "Apagar {0}?", "删除{0}？"],
+    "Delete subject and its hours": ["Eliminar el tema y sus horas", "Supprimer le sujet et ses heures", "Thema und Stunden löschen", "Apagar o tema e suas horas", "删除科目及其时长"],
+    "Tap again to delete it and its hours": ["Toca otra vez para eliminarlo con sus horas", "Touchez encore pour le supprimer avec ses heures", "Zum Löschen samt Stunden erneut tippen", "Toque de novo para apagar com as horas", "再次点按以删除它及其时长"],
+    "This can't be undone.": ["No se puede deshacer.", "Cette action est irréversible.", "Das lässt sich nicht rückgängig machen.", "Isto não pode ser desfeito.", "此操作无法撤销。"],
+
+    "Pick your own color": ["Elige tu color", "Choisir sa couleur", "Eigene Farbe wählen", "Escolha sua cor", "自选颜色"],
+    "Color wheel": ["Rueda de color", "Roue des couleurs", "Farbrad", "Roda de cores", "色轮"],
+    "Brightness": ["Brillo", "Luminosité", "Helligkeit", "Brilho", "亮度"],
+
+    "Language": ["Idioma", "Langue", "Sprache", "Idioma", "语言"],
+    "Same as iPhone": ["Igual que el iPhone", "Comme l’iPhone", "Wie iPhone", "Igual ao iPhone", "跟随iPhone"],
+    "Text size": ["Tamaño del texto", "Taille du texte", "Textgröße", "Tamanho do texto", "文字大小"],
+    "Small": ["Pequeño", "Petite", "Klein", "Pequeno", "小"],
+    "Medium": ["Mediano", "Moyenne", "Mittel", "Médio", "中"],
+    "Large": ["Grande", "Grande", "Groß", "Grande", "大"],
+    "Extra large": ["Muy grande", "Très grande", "Sehr groß", "Muito grande", "特大"],
+    "Appearance": ["Apariencia", "Apparence", "Erscheinungsbild", "Aparência", "外观"],
+    "Light": ["Claro", "Clair", "Hell", "Claro", "浅色"],
+    "Dark": ["Oscuro", "Sombre", "Dunkel", "Escuro", "深色"],
+    "Colors": ["Colores", "Couleurs", "Farben", "Cores", "颜色"],
+    "App color": ["Color de la app", "Couleur de l’app", "App-Farbe", "Cor do app", "应用颜色"],
+    "Subject colors": ["Colores de los temas", "Couleurs des sujets", "Themenfarben", "Cores dos temas", "科目颜色"],
+    "Tap a color to change it. Subjects using it change too.": ["Toca un color para cambiarlo. Los temas que lo usan también cambian.", "Touchez une couleur pour la changer. Les sujets qui l’utilisent changent aussi.", "Tippe auf eine Farbe, um sie zu ändern. Themen mit dieser Farbe ändern sich mit.", "Toque numa cor para mudá-la. Os temas que a usam também mudam.", "点按颜色即可更改，使用该颜色的科目也会随之改变。"],
+    "Put the original colors back": ["Restaurar los colores originales", "Rétablir les couleurs d’origine", "Originalfarben wiederherstellen", "Restaurar as cores originais", "恢复原来的颜色"],
+    "New subjects start with": ["Los temas nuevos empiezan con", "Les nouveaux sujets commencent à", "Neue Themen beginnen mit", "Novos temas começam com", "新科目的初始目标"],
+    "Stopwatch": ["Cronómetro", "Chronomètre", "Stoppuhr", "Cronômetro", "秒表"],
+    "Keep the screen on": ["Mantener la pantalla encendida", "Garder l’écran allumé", "Bildschirm anlassen", "Manter a tela ligada", "保持屏幕常亮"],
+    "While the stopwatch is open. This uses more battery.": ["Mientras el cronómetro está abierto. Gasta más batería.", "Tant que le chronomètre est ouvert. Consomme plus de batterie.", "Solange die Stoppuhr offen ist. Verbraucht mehr Akku.", "Enquanto o cronômetro está aberto. Gasta mais bateria.", "秒表打开时生效，会更耗电。"],
+    "Breaks": ["Descansos", "Pauses", "Pausen", "Pausas", "休息"],
+    "Break button": ["Botón de descanso", "Bouton de pause", "Pausenknopf", "Botão de pausa", "休息按钮"],
+    "Break length": ["Duración del descanso", "Durée de la pause", "Pausenlänge", "Duração da pausa", "休息时长"],
+    "Adds a break button to the stopwatch. Breaks pause the clock, and blocked apps stay locked.": ["Añade un botón de descanso al cronómetro. El descanso pausa el tiempo y las apps bloqueadas siguen bloqueadas.", "Ajoute un bouton de pause au chronomètre. La pause arrête le temps et les apps bloquées le restent.", "Fügt der Stoppuhr einen Pausenknopf hinzu. In der Pause steht die Uhr, und gesperrte Apps bleiben gesperrt.", "Adiciona um botão de pausa ao cronômetro. A pausa para o tempo e os apps bloqueados continuam bloqueados.", "在秒表上添加休息按钮。休息时暂停计时，被屏蔽的应用仍保持锁定。"],
+    "Take a {0}-minute break": ["Descansar {0} min", "Pause de {0} min", "{0} Min. Pause machen", "Pausa de {0} min", "休息{0}分钟"],
+    "Break": ["Descanso", "Pause", "Pause", "Pausa", "休息"],
+    "Break's over": ["Se acabó el descanso", "La pause est finie", "Pause vorbei", "A pausa acabou", "休息结束"],
+    "Back to work": ["Volver al trabajo", "Reprendre", "Weitermachen", "Voltar ao trabalho", "继续"],
+    "The stopwatch is paused.": ["El cronómetro está en pausa.", "Le chronomètre est en pause.", "Die Stoppuhr ist angehalten.", "O cronômetro está pausado.", "秒表已暂停。"],
+    "Time to get back to {0}.": ["Es hora de volver a {0}.", "C’est le moment de reprendre {0}.", "Zeit, mit {0} weiterzumachen.", "Hora de voltar a {0}.", "该继续{0}了。"],
+    "Reset all settings": ["Restablecer todos los ajustes", "Réinitialiser tous les réglages", "Alle Einstellungen zurücksetzen", "Redefinir todos os ajustes", "重置所有设置"],
+    "Your subjects and hours stay.": ["Tus temas y horas se conservan.", "Vos sujets et vos heures sont conservés.", "Deine Themen und Stunden bleiben erhalten.", "Seus temas e horas são mantidos.", "你的科目和时长会保留。"],
+
+    "Finish today's goals first": ["Primero cumple las metas de hoy", "Terminez d’abord vos objectifs du jour", "Erst die heutigen Ziele schaffen", "Primeiro cumpra as metas de hoje", "请先完成今天的目标"],
+    "{0}: {1} left": ["{0}: faltan {1}", "{0} : encore {1}", "{0}: noch {1}", "{0}: faltam {1}", "{0}：还剩{1}"],
+    "and {0} more": ["y {0} más", "et {0} de plus", "und {0} weitere", "e mais {0}", "还有{0}个"],
+    "OK": ["OK", "OK", "OK", "OK", "好"],
+
+    "Try opening a dimmed app.": ["Prueba a abrir una app atenuada.", "Essayez d’ouvrir une app grisée.", "Öffne mal eine abgedunkelte App.", "Tente abrir um app escurecido.", "试着打开一个变暗的应用。"],
+    "Every app is open.": ["Todas las apps están abiertas.", "Toutes les apps sont ouvertes.", "Alle Apps sind offen.", "Todos os apps estão liberados.", "所有应用都已解锁。"],
+    "{0} would open.": ["Se abriría {0}.", "{0} s’ouvrirait.", "{0} würde sich öffnen.", "{0} abriria.", "{0}会打开。"],
+    "Start a stopwatch first to see it here.": ["Inicia un cronómetro para verlo aquí.", "Démarrez un chronomètre pour le voir ici.", "Starte zuerst eine Stoppuhr, um sie hier zu sehen.", "Inicie um cronômetro para vê-lo aqui.", "先启动秒表，才能在这里看到。"],
+    "Wake screen": ["Activar pantalla", "Réveiller l’écran", "Bildschirm aufwecken", "Acender a tela", "唤醒屏幕"],
+    "Dim to always-on": ["Atenuar a siempre activa", "Passer en écran permanent", "Zu Always-On dimmen", "Escurecer para sempre ativa", "进入常亮显示"],
+    "Open Clocked": ["Abrir Clocked", "Ouvrir Clocked", "Clocked öffnen", "Abrir Clocked", "打开Clocked"],
+  };
+  // Which of our languages fits a phone set to, say, "es-MX".
+  const match = code => (LANGUAGES.find(([c]) => c.split('-')[0] === String(code).split('-')[0]) || LANGUAGES[0])[0];
+  function tr(language, key, ...args) {
+    const row = WORDS[key], i = LANGUAGES.findIndex(([c]) => c === language) - 1;
+    if (!row) console.error('Missing from strings.js: ' + key);
+    return (row && i >= 0 ? row[i] : key).replace(/\{(\d)\}/g, (_, n) => args[n]);
+  }
+  root.Strings = { LANGUAGES, WORDS, match, tr };
+  if (typeof module !== 'undefined') module.exports = root.Strings;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+// Color math, the same as ios/Shared/ColorMath.swift. If you change one, change the other.
+(function (root) {
+  const PALETTE = ['#d9532b', '#23857a', '#5669e0', '#a87608', '#b04fa6', '#5a8a30'];
+  const NAMES = ['Coral', 'Teal', 'Blue', 'Gold', 'Plum', 'Green'];
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const hex = c => '#' + c.map(x => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('');
+
+  // Hue, strength and brightness, each 0 to 1.
+  function fromHSV(h, s, v) {
+    const f = n => { const k = (n + h * 6) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return hex([f(5), f(3), f(1)]);
+  }
+  function toHSV(value) {
+    const [r, g, b] = rgb(value), v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+    const h = !d ? 0 : v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: h / 6, s: v ? d / v : 0, v };
+  }
+  function luminance(value) {
+    const [r, g, b] = rgb(value).map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  // White or dark, whichever can be read on top of this color.
+  const textOn = value => contrast('#ffffff', value) >= 3 ? '#ffffff' : '#181b22';
+  // The color itself, nudged darker or lighter until it can be read as text on the background.
+  function readable(value, dark) {
+    const back = dark ? '#1f222b' : '#f1f2f6', goal = dark ? 1 : 0;
+    for (let t = 0; t < 1; t += 0.05) {
+      const c = hex(rgb(value).map(x => x + (goal - x) * t));
+      if (contrast(c, back) >= 4.5) return c;
+    }
+    return dark ? '#ffffff' : '#000000';
+  }
+  root.Colors = { PALETTE, NAMES, fromHSV, toHSV, contrast, textOn, readable };
+  if (typeof module !== 'undefined') module.exports = root.Colors;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+// What the web app does differently from the preview. Loaded before the main script.
+const WEB = true;
+Object.assign(Strings.WORDS, {
+  "Ready to unlock": ["Listo para desbloquear", "Prêt à déverrouiller", "Bereit zum Entsperren", "Pronto para desbloquear", "可以解锁了"],
+  "Unlock my apps": ["Desbloquear mis apps", "Déverrouiller mes apps", "Meine Apps entsperren", "Desbloquear meus apps", "解锁我的应用"],
+  "Tap this once your goals are done. Your apps stay open until midnight.": ["Tócalo cuando termines tus objetivos. Tus apps quedan abiertas hasta medianoche.", "Touchez ce bouton une fois vos objectifs atteints. Vos apps restent ouvertes jusqu’à minuit.", "Tippe darauf, wenn deine Ziele geschafft sind. Deine Apps bleiben bis Mitternacht offen.", "Toque aqui quando terminar suas metas. Seus apps ficam abertos até a meia-noite.", "完成目标后点这里。应用会一直开放到午夜。"],
+  "Apple's free Shortcuts app does the blocking. You set it up once.": ["La app gratuita Atajos de Apple hace el bloqueo. Se configura una sola vez.", "L’app gratuite Raccourcis d’Apple s’occupe du blocage. Vous la configurez une seule fois.", "Apples kostenlose App „Kurzbefehle“ übernimmt das Sperren. Du richtest sie einmal ein.", "O app gratuito Atalhos, da Apple, faz o bloqueio. Você configura uma vez só.", "屏蔽由Apple免费的“快捷指令”应用完成，只需设置一次。"],
+  "How to set it up": ["Cómo configurarlo", "Comment la configurer", "So richtest du sie ein", "Como configurar", "如何设置"],
+  "Put Clocked on your Home Screen": ["Pon Clocked en tu pantalla de inicio", "Ajoutez Clocked à votre écran d’accueil", "Füge Clocked zum Home-Bildschirm hinzu", "Coloque o Clocked na sua Tela de Início", "把Clocked添加到主屏幕"],
+  "Tap the Share button. It may be inside the ••• button.": ["Toca el botón Compartir. Puede estar dentro del botón •••.", "Touchez le bouton Partager. Il peut se trouver dans le bouton •••.", "Tippe auf „Teilen“. Der Knopf kann unter ••• stecken.", "Toque no botão Compartilhar. Ele pode estar dentro do botão •••.", "点“共享”按钮，它可能在 ••• 里面。"],
+  "Scroll down and tap Add to Home Screen.": ["Baja y toca Añadir a pantalla de inicio.", "Faites défiler et touchez Sur l’écran d’accueil.", "Scrolle nach unten und tippe auf „Zum Home-Bildschirm“.", "Role para baixo e toque em Adicionar à Tela de Início.", "向下滚动，点“添加到主屏幕”。"],
+  "Tap Add, then open Clocked from your Home Screen.": ["Toca Añadir y abre Clocked desde la pantalla de inicio.", "Touchez Ajouter, puis ouvrez Clocked depuis l’écran d’accueil.", "Tippe auf „Hinzufügen“ und öffne Clocked vom Home-Bildschirm.", "Toque em Adicionar e abra o Clocked pela Tela de Início.", "点“添加”，然后从主屏幕打开Clocked。"],
+  "Use it here instead": ["Usarlo aquí", "L’utiliser ici", "Stattdessen hier nutzen", "Usar aqui mesmo", "就在这里使用"],
+  "Hours you clock here won't move to the Home Screen app.": ["Las horas que registres aquí no pasarán a la app de la pantalla de inicio.", "Les heures enregistrées ici ne passeront pas dans l’app de l’écran d’accueil.", "Zeiten, die du hier erfasst, wandern nicht in die App auf dem Home-Bildschirm.", "As horas registradas aqui não passam para o app da Tela de Início.", "在这里记录的时长不会转到主屏幕上的应用。"],
+});
+// Runs the "Clocked Unlock" shortcut and hands it today's date.
+const unlockLink = n => `<a class="go" href="shortcuts://run-shortcut?name=Clocked%20Unlock&input=text&text=${iso(n)}">${tr('Unlock my apps')}</a>`;
+const webStatus = n => {
+  const left = P.unmet(state, n).length, b = P.isBlocked(state, n);
+  return `<div class="card"><div class="row" style="justify-content:flex-start"><span class="${b ? '' : 'good'}">${icon(b ? 'lock' : 'open')}</span><div><strong>${b ? tr("Finish today's goals first") : tr('Ready to unlock')}</strong>${b ? `<div class="dim small num">${left === 1 ? tr('1 goal left today') : tr('{0} goals left today', left)}</div>` : ''}</div></div>${b ? '' : unlockLink(n)}</div>`;
+};
+const webBlocking = n => `<div class="scroll"><div class="top"><h1>${tr('Blocking')}</h1></div>${webStatus(n)}<p class="note">${tr('Tap this once your goals are done. Your apps stay open until midnight.')}</p>
+  <div class="sect">${tr('Blocking')}</div><div class="card"><p>${tr("Apple's free Shortcuts app does the blocking. You set it up once.")}</p><a class="link" href="setup.html">${tr('How to set it up')}</a></div></div>${tabs()}`;
+// Safari and the Home Screen app keep separate hours, so ask people to add it first.
+const needsInstall = () => /iPhone|iPod|iPad/.test(navigator.userAgent) && !navigator.standalone && !localStorage.getItem('clocked-here');
+const webInstall = () => `<div class="full"><div style="margin:auto 0;display:grid;gap:22px"><h1 class="ask">${tr('Put Clocked on your Home Screen')}</h1>
+  <ol class="steps"><li>${tr('Tap the Share button. It may be inside the ••• button.')}</li><li>${tr('Scroll down and tap Add to Home Screen.')}</li><li>${tr('Tap Add, then open Clocked from your Home Screen.')}</li></ol>
+  <div><button class="link" data-do="usehere">${tr('Use it here instead')}</button><p class="note" style="padding:0">${tr("Hours you clock here won't move to the Home Screen app.")}</p></div></div></div>`;
+// Keeps the screen on while the stopwatch is showing, if that setting is on.
+let awake = null, asking = false;
+async function webAwake() {
+  const want = view === 'timer' && settings.keepScreenOn && !document.hidden;
+  if (asking || want === !!awake || !navigator.wakeLock) return;
+  asking = true;
+  try {
+    if (want) { awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => { awake = null; }); }
+    else await awake.release();
+  } catch {} finally { asking = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
+navigator.storage?.persist?.();
+navigator.serviceWorker?.register('sw.js');
+</script>
+<script>
+const web = typeof WEB !== 'undefined'; // True in the web app that web/build.js makes from this file.
+const P = Planner, C = Colors, $ = s => document.querySelector(s), phone = $('#phone');
+const ICON = { play: '<path d="M7 4l13 8-13 8z"/>', stop: '<path d="M6 6h12v12H6z"/>', plus: '<path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/>', home: '<path d="M4 5h16v4H4zM4 11h16v4H4zM4 17h16v3H4z"/>', hours: '<path d="M4 12h4v8H4zM10 4h4v16h-4zM16 9h4v11h-4z"/>', lock: '<path d="M7 10V7a5 5 0 0110 0v3h2v11H5V10zm2 0h6V7a3 3 0 00-6 0z"/>', open: '<path d="M7 10V7a5 5 0 019.6-2l-1.8.8A3 3 0 009 7v3h10v11H5V10z"/>', down: '<path d="M5 8l7 7 7-7 1.500 1.500L12 18 3.500 9.500z"/>', settings: '<path d="M4 6h8.200a3 3 0 015.600 0H20v2h-2.200a3 3 0 01-5.600 0H4zM4 16h2.200a3 3 0 015.600 0H20v2h-8.200a3 3 0 01-5.600 0H4z"/>' };
+const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+// --- settings ---
+const defaults = () => ({ language: null, textSize: null, appearance: null, appColor: C.PALETTE[0], palette: [...C.PALETTE], newGoal: 60, keepScreenOn: false, breakButton: false, breakLength: 5 });
+const BREAKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 30, 45, 60];
+const SIZES = { small: .88, medium: 1, large: 1.15, xlarge: 1.3 };
+const darkMode = matchMedia('(prefers-color-scheme:dark)');
+let settings = defaults();
+const isDark = () => settings.appearance ? settings.appearance === 'dark' : darkMode.matches;
+const lang = () => settings.language || Strings.match(navigator.language);
+const tr = (key, ...args) => Strings.tr(lang(), key, ...args);
+// Dates follow the chosen language, but keep this device's region.
+const locale = () => { try { return new Intl.Locale(lang(), { region: new Intl.Locale(navigator.language).region }).toString(); } catch { return lang(); } };
+const hexOf = s => s.color || settings.palette[s.colorIndex];
+const tint = c => `--c:${c};--on:${C.textOn(c)};--read:${C.readable(c, isDark())}`;
+const col = s => tint(hexOf(s));
+
+const mins = m => { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? tr('{0}h {1}m', h, r) : tr('{0}h', h)) : tr('{0}m', r); };
+const dur = s => mins(Math.floor(s / 60 + 1e-9));
+const clock = s => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+const countdown = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const time = t => new Date(t).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
+const day = (t, o = { weekday: 'long', month: 'long', day: 'numeric' }) => new Date(t).toLocaleDateString(locale(), o);
+const due = (d, n) => { const x = P.dayDiff(n, d); return x < 0 ? tr('Overdue') : x === 0 ? tr('Due today') : x === 1 ? tr('Due tomorrow') : tr('Due in {0} days', x); };
+const iso = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+let offset = 0, state, view = 'home', draft = null, percent = 0, picking = null, goalOpen = false, historyOpen = false;
+let weeks = 1, back = 0; // how many weeks the Hours chart shows, and how many weeks ago it ends
+const now = () => Date.now() + offset;
+
+function sample() {
+  const n = now(), day = P.startOfDay(n), st = P.emptyState();
+  const add = (id, name, colorIndex, goalMinutes, deadline, percentDone) => st.subjects.push({ id, name, colorIndex, goalMinutes, nextGoal: null, deadline, percentDone });
+  add('math', 'Math project', 2, 60, P.addDays(day, 3), 40);
+  add('guitar', 'Guitar', 0, 30, null, 20);
+  add('essay', 'History essay', 1, 45, P.addDays(day, 9), 10);
+  [['math', 1, 16, 50], ['guitar', 1, 19, 30], ['math', 2, 15, 65], ['essay', 2, 18, 40], ['guitar', 3, 17, 25], ['math', 4, 16, 45], ['essay', 5, 14, 35], ['guitar', 6, 18, 40]].forEach(([id, ago, hour, m], i) => {
+    const start = P.addDays(day, -ago) + hour * 3600e3;
+    st.sessions.push({ id: 's' + i, subjectID: id, start, end: start + m * 60e3 });
+  });
+  return st;
+}
+function save() { try { localStorage.setItem(web ? 'clocked' : 'clocked-preview', JSON.stringify({ state, offset, settings })); } catch {} }
+try { const x = JSON.parse(localStorage.getItem(web ? 'clocked' : 'clocked-preview')); if (x) { ({ state, offset } = x); settings = { ...settings, ...x.settings }; } } catch {}
+state ||= web ? P.emptyState() : sample();
+if (web && needsInstall()) view = 'install';
+else
+if (state.pendingCheckIn) { view = 'checkin'; percent = P.find(state, state.pendingCheckIn).percentDone; }
+
+// --- shared pieces ---
+const tabs = () => `<nav>${[['home', tr('Home')], ['hours', tr('Hours')], ['blocking', tr('Blocking'), 'lock'], ['settings', tr('Settings')]].map(([v, l, i]) => `<button data-do="go" data-v="${v}" ${view === v ? 'aria-current="page"' : ''}>${icon(i || v)}${l}</button>`).join('')}</nav>`;
+const status = n => {
+  if (web) return webStatus(n);
+  const left = P.unmet(state, n).length, b = P.isBlocked(state, n);
+  const detail = P.emergencyActive(state, n) ? tr('Emergency unlock ends in {0}', clock((state.emergencyStartedAt + P.EMERGENCY - n) / 1000)) : b ? (left === 1 ? tr('1 goal left today') : tr('{0} goals left today', left)) : left ? tr('Open until midnight.') : tr('Everything for today is done.');
+  return `<div class="card row" style="justify-content:flex-start"><span class="${b ? '' : 'good'}">${icon(b ? 'lock' : 'open')}</span><div><strong>${b ? tr('Games and social are locked') : tr('Your apps are open')}</strong><div class="dim small num">${detail}</div></div></div>`;
+};
+const breakText = n => n >= state.onBreak.end ? tr("Break's over") : `${tr('Break')} ${countdown(state.onBreak.end - n)}`;
+// Two scrolling columns, like the iPhone's Timer.
+const wheels = goal => {
+  const h = Math.floor(goal / 60), column = (id, label, list, at) => `<div class="wheel" id="${id}" tabindex="0" role="spinbutton" aria-label="${label}" aria-valuemin="${list[0]}" aria-valuemax="${list.at(-1)}" aria-valuenow="${at}">${list.map(x => `<div>${x}</div>`).join('')}</div><span>${label}</span>`;
+  return `<div class="wheels num">${column('wh', tr('hours'), [0, 1, 2, 3, 4], h)}${column('wm', tr('min'), [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], goal % 60)}</div>`;
+};
+const swatches = (act, picked) => settings.palette.map((c, i) => `<button class="sw" style="--c:${c}" data-do="${act}" data-v="${i}" aria-label="${tr(C.NAMES[i])}" aria-pressed="${picked === i}"></button>`).join('');
+const choice = (id, options, value) => `<select id="${id}" data-set="${id}" aria-labelledby="${id}-l">${options.map(([v, l]) => `<option value="${v}" ${v === (value || '') ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+
+// --- hours chart ---
+const MAX_WEEKS = 52;
+// How far back you can go: a year, or to the first thing clocked if that's longer ago.
+const oldest = n => Math.max(MAX_WEEKS, Math.ceil((P.dayDiff(Math.min(n, ...state.sessions.map(s => s.start)), n) + 1) / 7));
+const shift = (n, by) => Math.max(0, Math.min(oldest(n) - weeks, back + by));
+const ago = (n, d) => P.addDays(P.startOfDay(n), -d);
+const rangeTotal = n => state.subjects.reduce((a, s) => a + P.seconds(state, s.id, ago(n, (weeks + back) * 7 - 1), ago(n, back * 7 - 1), n), 0);
+const rangeName = n => {
+  if (!back) return weeks === 1 ? tr('Last 7 days') : tr('Last {0} weeks', weeks);
+  const short = d => day(ago(n, d), { month: 'short', day: 'numeric' });
+  return tr('{0} to {1}', short((weeks + back) * 7 - 1), short(back * 7));
+};
+// One bar a day up to 8 weeks, then one bar a week.
+function panel(n, end) {
+  const size = weeks > 8 ? 7 : 1, count = weeks * 7 / size, bars = [];
+  for (let i = count - 1; i >= 0; i--) { const d = end * 7 + i * size; bars.push(state.subjects.map(s => [s, P.seconds(state, s.id, ago(n, d + size - 1), ago(n, d - 1), n)]).filter(x => x[1] > 0)); }
+  const max = Math.max(1, ...bars.map(b => b.reduce((a, x) => a + x[1], 0))), step = Math.ceil(weeks / 4), label = (d, o, w) => `<span class="small dim" style="flex:${w} 1 0;${weeks === 1 ? 'text-align:center' : ''}">${o ? day(ago(n, d), o) : ''}</span>`;
+  const labels = weeks === 1 ? [6, 5, 4, 3, 2, 1, 0].map(d => label(end * 7 + d, { weekday: 'short' }, 1)) : [];
+  if (weeks > 1) { if (weeks % step) labels.push(label(0, null, weeks % step)); for (let w = weeks - weeks % step; w > 0; w -= step) labels.push(label((end + w) * 7 - 1, { month: 'short', day: 'numeric' }, step)); }
+  return `<div class="panel"><div class="bars">${bars.map(b => `<div class="col">${b.map(([s, t]) => `<i style="${col(s)};height:${t / max * 115}px"></i>`).join('')}</div>`).join('')}</div><div class="days">${labels.join('')}</div></div>`;
+}
+const strip = n => `<div class="strip">${back + weeks < oldest(n) ? panel(n, back + weeks) : '<div class="panel"></div>'}${panel(n, back)}${back > 0 ? panel(n, Math.max(0, back - weeks)) : '<div class="panel"></div>'}</div>`;
+const rangeHead = n => `<div class="dim small">${rangeName(n)}</div><strong class="num total">${dur(rangeTotal(n))}</strong>`;
+
+const views = {
+  home(n) {
+    const list = P.prioritized(state, n), done = state.subjects.filter(s => s.percentDone >= 100), run = state.running || state.onBreak, rs = run && P.find(state, run.subjectID);
+    return `<div class="scroll"><div class="top"><h1>${tr('Today')}</h1><button class="round" data-do="edit" aria-label="${tr('Add subject')}">${icon('plus')}</button></div>
+    ${status(n)}
+    ${run ? `<button class="card row" data-do="go" data-v="timer" style="${col(rs)};background:var(--c);color:var(--on)"><strong>${esc(rs.name)}</strong><strong class="num">${state.onBreak ? breakText(n) : clock(P.elapsed(run, n))}</strong></button>` : ''}
+    ${list.map((s, i) => { const g = P.goalMinutes(s, n), t = P.secondsToday(state, s.id, n), met = P.isMet(state, s, n), name = esc(s.name); return `<div class="card" style="${col(s)}">
+      <div class="row"><div>${i === 0 && !met ? `<div class="first">${tr('Do this first')}</div>` : ''}<button class="name" data-do="edit" data-v="${s.id}" aria-label="${tr('Edit {0}', name)}">${name}</button>
+      ${s.deadline != null ? `<div class="small ${P.dayDiff(n, s.deadline) <= 1 ? 'bad' : 'dim'}">${due(s.deadline, n)}</div>` : ''}</div>
+      <button class="play" data-do="start" data-v="${s.id}" ${run ? 'disabled' : ''} aria-label="${tr('Start {0}', name)}">${icon('play')}</button></div>
+      <div class="bar" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.floor(t / g / .6))}"><i style="width:${Math.min(100, t / g / .6)}%"></i></div>
+      <div class="row small dim num"><span>${tr('{0} of {1} today', dur(t), mins(g))}${met ? ` <span class="good">${tr('Done')}</span>` : ''}</span><span style="text-align:right">${tr('{0}% done', s.percentDone)}</span></div></div>`; }).join('')}
+    ${state.subjects.length ? '' : `<p><strong>${tr('No subjects yet')}</strong></p><p class="dim">${tr('Add something you want to spend time on, like math or guitar.')}</p>`}
+    ${done.length ? `<div class="sect">${tr('Finished')}</div>${done.map(s => `<div class="card row"><span class="dim">${esc(s.name)}</span><button class="link" data-do="reopen" data-v="${s.id}">${tr('Reopen')}</button></div>`).join('')}` : ''}
+    </div>${tabs()}`;
+  },
+  hours(n) {
+    const groups = {};
+    [...state.sessions].sort((a, b) => b.start - a.start).forEach(x => (groups[P.startOfDay(x.start)] ||= []).push(x));
+    return `<div class="scroll"><div class="top"><h1>${tr('Hours')}</h1></div><div class="card"><div class="row">
+    <div><div class="dim small">${tr('Today')}</div><strong class="num total">${dur(state.subjects.reduce((a, s) => a + P.secondsToday(state, s.id, n), 0))}</strong></div>
+    <div class="range"><button class="arrow" data-do="page" data-v="1" aria-label="${tr('Earlier')}" ${back + weeks >= oldest(n) ? 'disabled' : ''}>${icon('down')}</button><div id="range">${rangeHead(n)}</div><button class="arrow next" data-do="page" data-v="-1" aria-label="${tr('Later')}" ${back ? '' : 'disabled'}>${icon('down')}</button></div></div>
+    <div class="chart" role="img" aria-label="${tr('Hours for {0}', rangeName(n))}">${strip(n)}</div></div>
+    <div class="sect">${tr('All time')}</div><div class="card">${state.subjects.map(s => `<div class="row" style="padding:6px 0;${col(s)}"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:10px"></i>${esc(s.name)}</span><span class="dim num">${dur(P.totalSeconds(state, s.id, n))}</span></div>`).join('')}</div>
+    ${state.sessions.length ? `<button class="card row" data-do="history" aria-expanded="${historyOpen}"><strong>${tr('History')}</strong><span class="read turn">${icon('down')}</span></button>` : ''}
+    ${!historyOpen ? '' : Object.entries(groups).sort((a, b) => b[0] - a[0]).map(([d, xs]) => `<div class="sect">${day(+d)}</div><div class="card">${xs.map(x => `<div class="row" style="padding:6px 0"><div>${esc(P.find(state, x.subjectID).name)}<div class="dim small">${tr('{0} to {1}', time(x.start), time(x.end))}</div></div><span class="num">${dur((x.end - x.start) / 1000)}</span></div>`).join('')}</div>`).join('')}</div>${tabs()}`;
+  },
+  install: () => webInstall(),
+  blocking(n) {
+    if (web) return webBlocking(n);
+    const b = P.isBlocked(state, n), av = P.emergencyAvailable(state, n);
+    return `<div class="scroll"><div class="top"><h1>${tr('Blocking')}</h1></div>${status(n)}
+    <div class="sect">${tr('Blocked until your goals are done')}</div><div class="card">${tr('Games')}<br>${tr('Social')}</div><p class="note">${tr("On the iPhone you pick these yourself from Apple's app list. You can't change them while apps are locked.")}</p>
+    <div class="sect">${tr('Emergency')}</div><button class="card link" data-do="emergency" ${b && av ? '' : 'disabled'}>${tr('Unlock for 5 minutes')}</button><p class="note">${av ? tr('You get one of these a day.') : tr("You've used today's. You get another tomorrow.")}</p></div>${tabs()}`;
+  },
+  settings() {
+    const s = settings, line = (id, label, control) => `<div class="row set"><span id="${id}-l">${label}</span>${control}</div>`;
+    return `<div class="scroll"><div class="top"><h1>${tr('Settings')}</h1></div>
+    <div class="card">${line('language', tr('Language'), choice('language', [['', tr('Same as iPhone')], ...Strings.LANGUAGES], s.language))}
+    ${line('textSize', tr('Text size'), choice('textSize', [['', tr('Same as iPhone')], ['small', tr('Small')], ['medium', tr('Medium')], ['large', tr('Large')], ['xlarge', tr('Extra large')]], s.textSize))}
+    ${line('appearance', tr('Appearance'), choice('appearance', [['', tr('Same as iPhone')], ['light', tr('Light')], ['dark', tr('Dark')]], s.appearance))}</div>
+    <div class="sect">${tr('Colors')}</div><div class="card"><div class="row set"><span>${tr('App color')}</span><button class="sw" style="--c:${s.appColor}" data-do="pick" data-v="app" aria-label="${tr('App color')}"></button></div>
+    <div class="set" style="padding-top:12px">${tr('Subject colors')}<div class="swatches six">${swatches('pick')}</div></div>
+    <button class="link" data-do="origcolors">${tr('Put the original colors back')}</button></div><p class="note">${tr('Tap a color to change it. Subjects using it change too.')}</p>
+    <div class="sect">${tr('Daily goal')}</div><div class="card"><button class="row" style="width:100%;min-height:32px;text-align:left" data-do="goalopen" aria-expanded="${goalOpen}"><span>${tr('New subjects start with')}</span><strong class="num read" id="goaltext">${mins(s.newGoal)}</strong></button>${goalOpen ? wheels(s.newGoal) : ''}</div>
+    <div class="sect">${tr('Stopwatch')}</div><div class="card row"><label for="keep" style="margin:0;font-weight:400">${tr('Keep the screen on')}</label><input type="checkbox" id="keep" ${s.keepScreenOn ? 'checked' : ''}></div><p class="note">${tr('While the stopwatch is open. This uses more battery.')}</p>
+    <div class="sect">${tr('Breaks')}</div><div class="card"><div class="row set"><label for="breakbtn" style="margin:0;font-weight:400">${tr('Break button')}</label><input type="checkbox" id="breakbtn" ${s.breakButton ? 'checked' : ''}></div>
+    ${s.breakButton ? line('breakLength', tr('Break length'), choice('breakLength', BREAKS.map(m => [m, mins(m)]), s.breakLength)) : ''}</div><p class="note">${tr('Adds a break button to the stopwatch. Breaks pause the clock, and blocked apps stay locked.')}</p>
+    <button class="card bad" style="margin-top:20px" data-do="resetsettings">${tr('Reset all settings')}</button><p class="note">${tr('Your subjects and hours stay.')}</p></div>${tabs()}`;
+  },
+  color() {
+    const p = picking;
+    return `<div class="full"><div class="top" style="margin:0"><button class="link" data-do="closecolor">${tr('Cancel')}</button><button class="link" data-do="usecolor">${tr('Done')}</button></div>
+    <h2 style="text-align:center">${tr('Pick your own color')}</h2>
+    <div id="disc" tabindex="0" role="slider" aria-label="${tr('Color wheel')}" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"><b id="dot"></b></div>
+    <div><label for="bright">${tr('Brightness')}</label><input type="range" id="bright" min="35" max="100" value="${Math.round(p.v * 100)}"></div>
+    <div id="chip"></div></div>`;
+  },
+  timer(n) {
+    const rest = state.onBreak, run = state.running || rest, over = rest && n >= rest.end, s = P.find(state, run.subjectID), g = P.goalMinutes(s, n) * 60, t = P.secondsToday(state, s.id, n), f = Math.min(1, t / g), L = 2 * Math.PI * 88;
+    return `<div class="full" style="${col(s)}"><button class="round" data-do="go" data-v="home" aria-label="${tr('Hide stopwatch')}">${icon('down')}</button>
+    <h2 style="text-align:center">${esc(s.name)}</h2><div class="ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" stroke="var(--track)" stroke-width="11"/><circle cx="100" cy="100" r="88" stroke="var(--c)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${L * f} ${L}" transform="rotate(-90 100 100)"/></svg>
+    <div><span class="big num">${rest ? countdown(rest.end - n) : clock(P.elapsed(run, n))}</span><span class="dim num">${rest ? (over ? tr("Break's over") : tr('Break')) : tr("{0}% of today's goal", Math.floor(f * 100))}</span></div></div>
+    <p class="dim num" style="text-align:center" role="status">${over ? tr('Time to get back to {0}.', esc(s.name)) : rest ? tr('The stopwatch is paused.') : t >= g ? tr('Goal done. Everything from here is extra.') : tr('{0} of {1} today', dur(t), dur(g))}</p>
+    ${rest ? `<button class="main" data-do="endbreak">${tr('Back to work')}</button><button class="second" data-do="stop">${tr('Stop')}</button>` : `<button class="main" data-do="stop">${tr('Stop')}</button>${settings.breakButton ? `<button class="second" data-do="break">${tr('Take a {0}-minute break', settings.breakLength)}</button>` : ''}`}</div>`;
+  },
+  checkin() {
+    const s = P.find(state, state.pendingCheckIn);
+    return `<div class="full" style="${col(s)}"><div style="margin:auto 0;display:grid;gap:20px"><h1 class="ask">${tr('About how much of {0} is done?', esc(s.name))}</h1><p class="dim">${tr('Think of the whole job, not just today.')}</p>
+    <div class="num" id="pct" style="font-size:68px;font-weight:650;line-height:1"></div><input type="range" id="range" min="0" max="100" step="5" value="${percent}" aria-label="${tr('Percent done')}"><div id="plan" style="min-height:92px"></div>
+    <button class="main" data-do="checkin">${tr('Save')}</button><button class="link" style="text-align:center" data-do="skipcheck">${tr('Skip and keep my goal')}</button></div></div>`;
+  },
+  edit() {
+    const d = draft;
+    return `<div class="scroll"><div class="top"><button class="link" data-do="go" data-v="home">${tr('Cancel')}</button><strong>${d.id ? tr('Edit subject') : tr('New subject')}</strong><button class="link" data-do="saveedit">${tr('Save')}</button></div>
+    <div class="card"><label for="nm">${tr('Name')}</label><input type="text" id="nm" maxlength="40" placeholder="${tr('Math, guitar, reading…')}" value="${esc(d.name)}"></div>
+    <div class="card"><strong>${tr('Daily goal')}</strong>${wheels(d.goal)}<p class="dim small" id="goalnote"></p></div>
+    <div class="card"><div class="row"><label for="hasdue" style="margin:0">${tr('Deadline')}</label><input type="checkbox" id="hasdue" ${d.deadline != null ? 'checked' : ''}></div>${d.deadline != null ? `<input type="date" id="due" aria-label="${tr('Due date')}" style="margin-top:12px" value="${iso(d.deadline)}">` : ''}</div>
+    <div class="card"><strong>${tr('Color')}</strong><div class="swatches">${swatches('color', d.color ? -1 : d.colorIndex)}<button class="sw rainbow" style="--c:${d.color || 'var(--card)'}" data-do="pick" data-v="own" aria-label="${tr('Pick your own color')}" aria-pressed="${!!d.color}"></button></div></div>
+    ${d.id ? `<button class="card bad" data-do="delete">${d.sure ? tr('Tap again to delete it and its hours') : tr('Delete subject')}</button>` : ''}</div>`;
+  },
+  lock(n) { return lockScreen(n, false); },
+  aod(n) { return lockScreen(n, true); },
+  phone(n) {
+    const b = P.isBlocked(state, n);
+    return `<div class="lock" style="padding-top:28px;text-align:left"><div class="apps">${[['Clocked', '#181b22', 'home'], ['Messages', '#2e9e4f', ''], ['Block Game', '#8a5a2b', 'app'], ['Photo Feed', '#b8407a', 'app'], ['Short Clips', '#333a4d', 'app'], ['Racing', '#b3372e', 'app']].map(([l, c, v]) => `<button style="--c:${c}" class="${v === 'app' && b ? 'shut' : ''}" data-do="open" data-v="${v}" data-l="${l}"><b>${l === 'Clocked' ? icon('play') : l[0]}</b>${l}</button>`).join('')}</div><p style="margin-top:auto;text-align:center" id="note" role="status">${b ? tr('Try opening a dimmed app.') : tr('Every app is open.')}</p></div>`;
+  },
+  shield(n) {
+    if (!P.isBlocked(state, n)) return views.phone(n);
+    const left = P.prioritized(state, n).filter(s => !P.isMet(state, s, n));
+    return `<div class="shield"><div>${icon('lock')}</div><h2>${tr("Finish today's goals first")}</h2><p class="num" style="color:#b9bec9">${left.slice(0, 3).map(s => tr('{0}: {1} left', esc(s.name), mins(Math.ceil((P.goalMinutes(s, n) * 60 - P.secondsToday(state, s.id, n)) / 60)))).join('<br>')}${left.length > 3 ? `<br>${tr('and {0} more', left.length - 3)}` : ''}</p><button class="main" style="background:#fff;color:#111" data-do="go" data-v="phone">${tr('OK')}</button></div>`;
+  },
+};
+function lockScreen(n, dim) {
+  const rest = state.onBreak, run = state.running || rest, s = run && P.find(state, run.subjectID), g = run && P.goalMinutes(s, n) * 60, t = run && P.secondsToday(state, s.id, n), e = run && (rest ? countdown(rest.end - n) : clock(P.elapsed(run, n)));
+  return `<div class="lock ${dim ? 'aod' : ''}"><p>${day(n)}</p><time class="num">${new Date(n).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '')}</time>
+  ${run ? `<div class="live" style="${dim ? '--c:#fff' : col(s)}"><div class="row"><div><strong>${esc(s.name)}${rest ? ` · ${n >= rest.end ? tr("Break's over") : tr('Break')}` : ''}</strong><div class="num" style="font-size:38px;font-weight:650;line-height:1.1">${dim ? e.slice(0, -2) + '--' : e}</div></div>${dim ? '' : `<button class="main" style="width:auto;padding:0 22px;min-height:46px" data-do="${rest ? 'endbreak' : 'stop'}">${rest ? tr('Back to work') : tr('Stop')}</button>`}</div><div class="bar" style="--track:#3a3e49"><i style="width:${Math.min(100, t / g * 100)}%"></i></div><div class="small" style="color:#b9bec9">${tr("Today's goal: {0}", dur(g))}</div></div>` : `<p style="margin-top:auto">${tr('Start a stopwatch first to see it here.')}</p>`}
+  <div class="row" style="margin-top:16px"><button style="min-height:44px;font-weight:600" data-do="go" data-v="${dim ? 'lock' : 'aod'}">${dim ? tr('Wake screen') : tr('Dim to always-on')}</button><button style="min-height:44px;font-weight:600" data-do="go" data-v="home">${tr('Open Clocked')}</button></div></div>`;
+}
+function showPlan() {
+  const s = P.find(state, state.pendingCheckIn), p = P.plan(state, s, percent, now());
+  $('#pct').textContent = percent + '%';
+  const why = percent === 0 ? tr('Clocked needs some progress before it can adjust your goal.') : p.tooMuch ? tr("To finish on time you'd need about {0} a day. Consider moving the deadline.", mins(Math.floor(p.needed))) : s.deadline != null ? tr('At this pace, that finishes it by the deadline.') : tr('Based on your pace. Without a deadline, goals change a little at a time.');
+  $('#plan').innerHTML = percent >= 100 ? `<strong>${tr('All done')}</strong><p class="dim">${tr('It moves to Finished and stops counting toward your goals.')}</p>` : `<strong class="num">${tr("Tomorrow's goal: {0}", mins(p.minutes))}</strong><p class="dim">${why}</p>`;
+}
+
+// --- scroll wheels ---
+const ROW = 40;
+function setUpWheels() {
+  const wh = $('#wh'), wm = $('#wm');
+  if (!wh) return;
+  const goal = () => view === 'edit' ? draft.goal : settings.newGoal;
+  const at = w => Math.min(w.children.length - 1, Math.max(0, Math.round(w.scrollTop / ROW)));
+  const shade = w => [...w.children].forEach((x, i) => { const d = i - w.scrollTop / ROW; x.style.transform = `rotateX(${Math.max(-70, Math.min(70, d * -24))}deg)`; x.style.opacity = Math.max(.12, 1 - Math.abs(d) * .42); });
+  const note = () => {
+    if ($('#goalnote')) $('#goalnote').textContent = draft.id && draft.goal < draft.was ? tr('Lower goals start tomorrow.') : tr('This changes on its own as you tell Clocked how much is done.');
+    if ($('#goaltext')) $('#goaltext').textContent = mins(settings.newGoal);
+    wh.setAttribute('aria-valuenow', at(wh)); wm.setAttribute('aria-valuenow', at(wm) * 5);
+  };
+  const place = smooth => [[wh, Math.floor(goal() / 60)], [wm, goal() % 60 / 5]].forEach(([w, i]) => { if (at(w) !== i || !smooth) w.scrollTo({ top: i * ROW, behavior: smooth ? 'smooth' : 'instant' }); shade(w); });
+  const read = () => {
+    const g = Math.min(P.MAX_GOAL, Math.max(P.MIN_GOAL, at(wh) * 60 + at(wm) * 5));
+    if (view === 'edit') draft.goal = g; else { settings.newGoal = g; save(); }
+    note();
+  };
+  for (const w of [wh, wm]) {
+    let timer, from = null, moved = false;
+    w.addEventListener('scroll', () => {
+      shade(w); read(); clearTimeout(timer);
+      // Once it stops, roll back from times that aren't allowed: 0 minutes, or over 4 hours.
+      timer = setTimeout(() => { if (w.isConnected && from === null) place(true); }, 160);
+    });
+    w.addEventListener('keydown', e => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (d) { e.preventDefault(); w.scrollTo({ top: (at(w) + d) * ROW, behavior: 'instant' }); } });
+    // Touch scrolls by itself. This lets a mouse drag the wheel too.
+    w.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; from = e.clientY + w.scrollTop; moved = false; w.setPointerCapture(e.pointerId); });
+    w.addEventListener('pointermove', e => { if (from === null) return; if (Math.abs(from - e.clientY - w.scrollTop) > 3) { moved = true; w.style.scrollSnapType = 'none'; } if (moved) w.scrollTop = from - e.clientY; });
+    const drop = e => {
+      if (from === null) return; from = null;
+      const row = moved ? at(w) : at(w) + Math.round((e.clientY - w.getBoundingClientRect().top - w.clientHeight / 2) / ROW);
+      w.scrollTo({ top: row * ROW, behavior: 'smooth' }); setTimeout(() => { w.style.scrollSnapType = ''; }, 350);
+    };
+    w.addEventListener('pointerup', drop); w.addEventListener('pointercancel', drop);
+  }
+  place(false); note();
+}
+
+// --- color wheel: the angle is the color, the distance from the middle is how strong it is ---
+function setUpDisc() {
+  const disc = $('#disc'), p = picking;
+  if (!disc) return;
+  const show = () => {
+    const a = p.h * 2 * Math.PI, c = C.fromHSV(p.h, p.s, p.v);
+    disc.style.setProperty('--shade', 1 - p.v); disc.setAttribute('aria-valuenow', Math.round(p.h * 360));
+    Object.assign($('#dot').style, { left: 50 + 50 * p.s * Math.cos(a) + '%', top: 50 + 50 * p.s * Math.sin(a) + '%', background: c });
+    $('#chip').style = `background:${c};color:${C.textOn(c)}`; $('#chip').textContent = p.name;
+  };
+  const move = e => {
+    const r = disc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
+    p.h = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1; p.s = Math.min(1, Math.hypot(x, y)); show();
+  };
+  disc.addEventListener('pointerdown', e => { disc.setPointerCapture(e.pointerId); move(e); });
+  disc.addEventListener('pointermove', e => { if (disc.hasPointerCapture(e.pointerId)) move(e); });
+  disc.addEventListener('keydown', e => {
+    const d = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, .05], ArrowDown: [0, -.05] }[e.key];
+    if (d) { e.preventDefault(); p.h = (p.h + d[0] + 1) % 1; p.s = Math.min(1, Math.max(0, p.s + d[1])); show(); }
+  });
+  $('#bright').addEventListener('input', e => { p.v = e.target.value / 100; show(); });
+  show();
+}
+
+// --- swipe and pinch on the hours chart ---
+const fingers = new Map();
+let swipe = null, pinch = null, sliding = false, wheelZoom = 0, wheelMove = 0, wheelRest;
+const gap = () => { const [a, b] = [...fingers.values()]; return Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)); };
+function zoomTo(w) {
+  w = Math.max(1, Math.min(MAX_WEEKS, Math.round(w)));
+  if (w === weeks) return;
+  weeks = w; back = shift(now(), 0);
+  if (view === 'hours') { $('.chart').innerHTML = strip(now()); $('#range').innerHTML = rangeHead(now()); }
+}
+// Slides the chart over, then shows the new weeks.
+function slide(by) {
+  const s = $('.strip'), to = shift(now(), by * weeks);
+  if (!s || sliding) return;
+  sliding = true;
+  s.style.transition = 'transform .22s ease-out'; s.style.transform = `translateX(${to === back ? -33.3333 : by > 0 ? 0 : -66.6667}%)`;
+  setTimeout(() => { sliding = false; back = to; html = ''; draw(); }, 230);
+}
+phone.addEventListener('pointerdown', e => {
+  if (!e.target.closest('.chart') || sliding || fingers.size > 1) return;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { e.target.setPointerCapture(e.pointerId); } catch {}
+  if (fingers.size === 1) swipe = { x: e.clientX, dx: 0 };
+  else { swipe = null; pinch = { gap: gap(), weeks }; $('.strip').style.transform = ''; }
+});
+phone.addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && fingers.size === 2) zoomTo(pinch.weeks * pinch.gap / gap());
+  else if (swipe) {
+    swipe.dx = e.clientX - swipe.x;
+    const stuck = shift(now(), Math.sign(swipe.dx) * weeks) === back;
+    $('.strip').style.transform = `translateX(calc(-33.3333% + ${stuck ? swipe.dx / 4 : swipe.dx}px))`;
+  }
+});
+const lift = e => {
+  if (!fingers.delete(e.pointerId)) return;
+  if (swipe) { const dx = swipe.dx; swipe = null; if (dx) slide(e.type === 'pointerup' && Math.abs(dx) > 45 ? Math.sign(dx) : 0); }
+  if (!fingers.size && pinch) { pinch = null; html = ''; draw(); }
+};
+phone.addEventListener('pointerup', lift); phone.addEventListener('pointercancel', lift);
+// Laptop trackpads: pinch to zoom, two fingers sideways to swipe.
+phone.addEventListener('wheel', e => {
+  if (!e.target.closest('.chart')) return;
+  clearTimeout(wheelRest); wheelRest = setTimeout(() => { wheelMove = wheelZoom = 0; if (view === 'hours' && !sliding && !fingers.size) draw(); }, 200);
+  if (e.ctrlKey) { e.preventDefault(); wheelZoom ||= weeks; wheelZoom = Math.max(1, Math.min(MAX_WEEKS, wheelZoom * Math.exp(e.deltaY * .01))); zoomTo(wheelZoom); }
+  else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); const was = Math.abs(wheelMove); wheelMove += e.deltaX; if (was < 60 && Math.abs(wheelMove) >= 60) slide(-Math.sign(wheelMove)); }
+}, { passive: false });
+
+let shown = '', html = '';
+function draw() {
+  if (view === 'hours' && shown === 'hours' && (fingers.size || sliding)) return;
+  const n = now();
+  if (P.recordUnlock(state, n)) save();
+  if (view === 'timer' && !state.running && !state.onBreak) view = 'home';
+  if (web) { webAwake(); document.querySelector('meta[name=theme-color]').content = isDark() ? '#14161c' : '#f1f2f6'; document.body.style.background = isDark() ? '#1f222b' : '#fff'; phone.style.setProperty('--onaccent', C.textOn(C.readable(settings.appColor, isDark()))); }
+  else $('#clock').textContent = `Pretend time: ${new Date(n).toLocaleDateString('en-US', { weekday: 'long' })}, ${new Date(n).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  phone.lang = lang(); phone.dataset.theme = isDark() ? 'dark' : 'light';
+  phone.style.setProperty('--ts', SIZES[settings.textSize] || 1);
+  phone.style.setProperty('--accent', C.readable(settings.appColor, isDark()));
+  const next = views[view](n);
+  if (next === html && view === shown) return;
+  // Keep scroll position and keyboard focus when the screen refreshes each second.
+  const top = view === shown ? phone.querySelector('.scroll,.full')?.scrollTop : 0, f = phone.contains(document.activeElement) && view === shown ? document.activeElement : null;
+  phone.innerHTML = html = next; shown = view;
+  const sc = phone.querySelector('.scroll,.full'); if (sc) sc.scrollTop = top || 0;
+  if (f) (f.id ? document.getElementById(f.id) : f.dataset.do && phone.querySelector(`[data-do="${f.dataset.do}"]${f.dataset.v != null ? `[data-v="${f.dataset.v}"]` : ''}`))?.focus({ preventScroll: true });
+  if (view === 'checkin') showPlan();
+  setUpWheels(); setUpDisc();
+}
+const actions = {
+  go(v) { view = v === 'home' && state.pendingCheckIn ? 'checkin' : v; goalOpen = historyOpen = false; weeks = 1; back = 0; },
+  page(v) { slide(+v); },
+  zoom(v) { if (view !== 'hours') actions.go('hours'); zoomTo(weeks + +v); },
+  usehere() { localStorage.setItem('clocked-here', '1'); view = 'home'; },
+  history() { historyOpen = !historyOpen; },
+  skip(v) { offset += v * 60e3; },
+  morning() { offset = P.addDays(P.startOfDay(now()), 1) + 8 * 3600e3 - Date.now(); },
+  reset() { offset = 0; state = sample(); view = 'home'; },
+  start(id) { P.start(state, id, now()); view = 'timer'; },
+  stop() { P.stop(state, now()); percent = P.find(state, state.pendingCheckIn).percentDone; view = 'checkin'; },
+  break() { P.startBreak(state, settings.breakLength, now()); },
+  endbreak() { P.endBreak(state, now()); if (view !== 'lock') view = 'timer'; },
+  checkin() { P.checkIn(state, state.pendingCheckIn, percent, now()); view = 'home'; },
+  skipcheck() { state.pendingCheckIn = null; view = 'home'; },
+  emergency() { P.useEmergency(state, now()); },
+  reopen(id) { P.find(state, id).percentDone = 90; },
+  open(v, el) { if (v === 'home') return actions.go('home'); if (v === 'app' && P.isBlocked(state, now())) view = 'shield'; else $('#note').textContent = tr('{0} would open.', el.dataset.l); },
+  edit(id) { const s = P.find(state, id), g = s ? (s.nextGoal ? s.nextGoal.minutes : s.goalMinutes) : settings.newGoal; draft = s ? { id, name: s.name, colorIndex: s.colorIndex, color: s.color || null, deadline: s.deadline, goal: g, was: g } : { name: '', colorIndex: state.subjects.length % 6, color: null, deadline: null, goal: g }; view = 'edit'; },
+  color(v) { draft.colorIndex = +v; draft.color = null; },
+  // v is "own" for this subject, "app" for the app color, or which default color to change.
+  pick(v) {
+    const c = v === 'own' ? hexOf(draft) : v === 'app' ? settings.appColor : settings.palette[v];
+    picking = { v0: v, from: view, name: v === 'own' ? draft.name || tr('New subject') : v === 'app' ? tr('App color') : tr('Subject colors'), ...C.toHSV(c) }; view = 'color';
+  },
+  closecolor() { view = picking.from; },
+  usecolor() {
+    const c = C.fromHSV(picking.h, picking.s, picking.v), v = picking.v0;
+    if (v === 'own') draft.color = c; else if (v === 'app') settings.appColor = c; else settings.palette[v] = c;
+    view = picking.from;
+  },
+  origcolors() { settings.palette = [...C.PALETTE]; settings.appColor = C.PALETTE[0]; },
+  goalopen() { goalOpen = !goalOpen; },
+  resetsettings() { settings = defaults(); },
+  delete() { if (!draft.sure) { draft.sure = true; return; } const id = draft.id; state.subjects = state.subjects.filter(s => s.id !== id); state.sessions = state.sessions.filter(s => s.subjectID !== id); if (state.running?.subjectID === id) state.running = null; if (state.onBreak?.subjectID === id) state.onBreak = null; view = 'home'; },
+  saveedit() {
+    const name = draft.name.trim(); if (!name) { $('#nm').focus(); return; }
+    let s = P.find(state, draft.id);
+    if (!s) state.subjects.push(s = { id: 'u' + Date.now(), goalMinutes: draft.goal, nextGoal: null, percentDone: 0 });
+    else if (draft.goal !== draft.was) P.setGoal(s, draft.goal, now());
+    Object.assign(s, { name, colorIndex: draft.colorIndex, color: draft.color, deadline: draft.deadline }); view = 'home';
+  },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (!b || b.disabled) return; P.recordUnlock(state, now()); actions[b.dataset.do](b.dataset.v, b); save(); draw(); });
+document.addEventListener('input', e => {
+  if (e.target.id === 'range') { percent = +e.target.value; showPlan(); }
+  if (e.target.id === 'nm') draft.name = e.target.value;
+  if (e.target.id === 'due' && e.target.value) draft.deadline = new Date(e.target.value + 'T00:00').getTime();
+  if (e.target.id === 'hasdue') { draft.deadline = e.target.checked ? P.addDays(P.startOfDay(now()), 7) : null; draw(); }
+  if (e.target.id === 'keep') { settings.keepScreenOn = e.target.checked; save(); }
+  if (e.target.id === 'breakbtn') { settings.breakButton = e.target.checked; save(); draw(); }
+  if (e.target.dataset.set) { settings[e.target.dataset.set] = e.target.dataset.set === 'breakLength' ? +e.target.value : e.target.value || null; save(); draw(); }
+});
+darkMode.addEventListener('change', draw);
+draw();
+setInterval(() => { if (!['edit', 'checkin', 'settings', 'color'].includes(view)) draw(); }, 1000);
+</script>
+</body>
+</html>

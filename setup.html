@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1f2f6" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#14161c" media="(prefers-color-scheme:dark)">
+<title>Set up blocking - Clocked</title>
+<style>
+:root{color-scheme:light dark;--ink:#181b22;--dim:#5d6472;--page:#f1f2f6;--card:#fff;--accent:#c8451c}
+@media(prefers-color-scheme:dark){:root{--ink:#f1f2f6;--dim:#a0a6b4;--page:#14161c;--card:#1f222b;--accent:#ff8a62}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:560px;background:var(--page);color:var(--ink);font:17px/1.45 system-ui,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;margin:8px 0 10px}
+h2{font-size:21px;margin:28px 0 10px}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:0 0 12px}
+ol{margin:0;padding:16px 16px 16px 42px;background:var(--card);border-radius:18px;display:grid;gap:12px}
+li::marker{font-weight:650;color:var(--accent)}
+.dim{color:var(--dim)}
+a{color:var(--accent);font-weight:600;display:inline-flex;align-items:center;min-height:44px}
+code{font:inherit;font-weight:650;background:var(--page);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+</style>
+</head>
+<body>
+<a href="./">Back to Clocked</a>
+<h1>Set up blocking</h1>
+<p>You make two small shortcuts, then tell your iPhone when to run the second one. You only do this once.</p>
+<p class="dim">Some buttons may have slightly different names on your iPhone.</p>
+
+<h2>1. Make the unlock shortcut</h2>
+<ol>
+<li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li>
+<li>Name it exactly <code>Clocked Unlock</code></li>
+<li>Add the action <b>Text</b>. Tap inside it and choose the variable <b>Shortcut Input</b>. If you don't see it, tap <b>Select Variable</b>.</li>
+<li>Add the action <b>Save File</b>. Tap its arrow for more options:
+turn <b>Ask Where to Save</b> off, pick the <b>Shortcuts</b> folder, type <code>clocked.txt</code> as the subpath, and turn <b>Overwrite If File Exists</b> on.</li>
+<li>Add the action <b>Go to Home Screen</b>.</li>
+</ol>
+
+<h2>2. Test it</h2>
+<ol>
+<li>Open Clocked. When it says <b>Ready to unlock</b>, tap <b>Unlock my apps</b>.</li>
+<li>If your iPhone asks for permission, allow it. It should end on your Home Screen.</li>
+<li>Open the <b>Files</b> app, then iCloud Drive, then Shortcuts. You should see <b>clocked.txt</b> with today's date inside.</li>
+</ol>
+
+<h2>3. Make the lock shortcut</h2>
+<ol>
+<li>In Shortcuts, tap <b>+</b> and name it <code>Clocked Lock</code></li>
+<li>Add <b>Get File from Folder</b>. Pick the <b>Shortcuts</b> folder, type <code>clocked.txt</code> as the file path, and turn <b>Error If Not Found</b> off.</li>
+<li>Add <b>Get Text from Input</b>. It should use the file from the step above.</li>
+<li>Add <b>Format Date</b> and set it to <b>Current Date</b>. For the date format, choose <b>Custom</b> and type <code>yyyy-MM-dd</code></li>
+<li>Add <b>If</b>. Make it say: If <b>Text</b> <b>contains</b> <b>Formatted Date</b>. Pick those two as variables; don't type them.</li>
+<li>Leave the part under <b>If</b> empty.</li>
+<li>Under <b>Otherwise</b>, add <b>Show Notification</b> and type <code>Finish today's goals in Clocked first</code></li>
+<li>Also under <b>Otherwise</b>, add <b>Go to Home Screen</b>.</li>
+</ol>
+
+<h2>4. Run it when you open a game</h2>
+<h3>iOS 27 or newer</h3>
+<ol>
+<li>Open <b>Clocked Lock</b>, tap <b>Edit</b>, then <b>Automation</b>.</li>
+<li>Choose <b>App</b>. Pick the apps you want blocked, and choose <b>Is Opened</b>.</li>
+<li>If it offers to run without asking, turn that on.</li>
+</ol>
+<h3>iOS 26 or older</h3>
+<ol>
+<li>In Shortcuts, open the <b>Automation</b> tab and tap <b>+</b>.</li>
+<li>Choose <b>App</b>. Pick the apps you want blocked, and choose <b>Is Opened</b>.</li>
+<li>Choose <b>Run Immediately</b>, then tap <b>Next</b>.</li>
+<li>Pick <b>Clocked Lock</b>.</li>
+</ol>
+
+<h2>5. Try it</h2>
+<ol>
+<li>Tomorrow, before you finish your goals, open a blocked app. It should send you back to your Home Screen.</li>
+<li>To check today instead, delete <b>clocked.txt</b> in the Files app first.</li>
+</ol>
+
+<h2>Good to know</h2>
+<p>It only checks when you open an app, so it won't close one you're already using.</p>
+<p>To keep watching full YouTube videos, leave YouTube off your list. In YouTube, go to You, Settings, Time management, Shorts feed limit, and pick 0 minutes.</p>
+<p>Your subjects and hours are saved only on this iPhone. Deleting Clocked from your Home Screen can delete them.</p>
+<a href="./">Back to Clocked</a>
+</body>
+</html>
