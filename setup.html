@@ -25,63 +25,73 @@ code{font:inherit;font-weight:650;background:var(--page);border-radius:6px;paddi
 <body>
 <a href="./">Back to Clocked</a>
 <h1>Set up blocking</h1>
-<p>You make two small shortcuts, then tell your iPhone when to run the second one. You only do this once.</p>
-<p class="dim">Some buttons may have slightly different names on your iPhone.</p>
+<p>You make two shortcuts, then tell your iPhone which apps to block. You only do this once.</p>
+<p class="dim">These steps are for iOS 27. Older iPhones are different in part 4. Some buttons may have slightly different names.</p>
 
 <h2>1. Make the unlock shortcut</h2>
 <ol>
 <li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li>
-<li>Name it exactly <code>Clocked Unlock</code></li>
-<li>Add the action <b>Text</b>. Tap inside it and choose the variable <b>Shortcut Input</b>. If you don't see it, tap <b>Select Variable</b>.</li>
-<li>Add the action <b>Save File</b>. Tap its arrow for more options:
-turn <b>Ask Where to Save</b> off, pick the <b>Shortcuts</b> folder, type <code>clocked.txt</code> as the subpath, and turn <b>Overwrite If File Exists</b> on.</li>
-<li>Add the action <b>Go to Home Screen</b>.</li>
+<li>Tap the name at the top, tap <b>Rename</b>, and type exactly <code>Clocked Unlock</code></li>
+<li>Tap <b>Add Action</b> (or the search bar at the bottom), search for <b>Text</b>, and tap it.</li>
+<li>Tap inside the Text box. Above the keyboard, tap <b>Shortcut Input</b>. If you don't see it, tap <b>Select Variable</b> first.</li>
+<li>Search for <b>Save File</b> and tap it. Tap the small arrow on it, then:
+<br>Turn <b>Ask Where to Save</b> off.
+<br>Pick the <b>Shortcuts</b> folder.
+<br>For the subpath, type <code>clocked.txt</code>
+<br>Turn <b>Overwrite If File Exists</b> on.</li>
+<li>Search for <b>Go to Home Screen</b> and tap it.</li>
+<li>Tap <b>Done</b>.</li>
 </ol>
 
-<h2>2. Test it</h2>
+<h2>2. Test the unlock</h2>
 <ol>
-<li>Open Clocked. When it says <b>Ready to unlock</b>, tap <b>Unlock my apps</b>.</li>
-<li>If your iPhone asks for permission, allow it. It should end on your Home Screen.</li>
-<li>Open the <b>Files</b> app, then iCloud Drive, then Shortcuts. You should see <b>clocked.txt</b> with today's date inside.</li>
+<li>Open Clocked. When it says <b>Ready to unlock</b>, tap <b>Unlock my apps</b>. It says this when your goals are done, or before you've added any subjects.</li>
+<li>If your iPhone asks for permission, tap <b>Always Allow</b>. You should end up on your Home Screen.</li>
+<li>Open the <b>Files</b> app, then iCloud Drive, then Shortcuts. <b>clocked.txt</b> should have today's date in it.</li>
 </ol>
 
 <h2>3. Make the lock shortcut</h2>
 <ol>
-<li>In Shortcuts, tap <b>+</b> and name it <code>Clocked Lock</code></li>
-<li>Add <b>Get File from Folder</b>. Pick the <b>Shortcuts</b> folder, type <code>clocked.txt</code> as the file path, and turn <b>Error If Not Found</b> off.</li>
+<li>In Shortcuts, tap <b>+</b> and rename it <code>Clocked Lock</code></li>
+<li>Add <b>Get File from Folder</b>. Pick the <b>Shortcuts</b> folder and type <code>clocked.txt</code> as the file path. Tap its arrow and turn <b>Error If Not Found</b> off.</li>
 <li>Add <b>Get Text from Input</b>. It should use the file from the step above.</li>
-<li>Add <b>Format Date</b> and set it to <b>Current Date</b>. For the date format, choose <b>Custom</b> and type <code>yyyy-MM-dd</code></li>
-<li>Add <b>If</b>. Make it say: If <b>Text</b> <b>contains</b> <b>Formatted Date</b>. Pick those two as variables; don't type them.</li>
-<li>Leave the part under <b>If</b> empty.</li>
-<li>Under <b>Otherwise</b>, add <b>Show Notification</b> and type <code>Finish today's goals in Clocked first</code></li>
-<li>Also under <b>Otherwise</b>, add <b>Go to Home Screen</b>.</li>
+<li>Add <b>Format Date</b> and set it to <b>Current Date</b>. Tap its arrow, set Date Format to <b>Custom</b>, and type <code>yyyy-MM-dd</code></li>
+<li>Add <b>If</b>. Make it say: If <b>Text</b> <b>contains</b> <b>Formatted Date</b>. Pick those two from the list of variables. Don't type them.</li>
+<li>Leave the space under <b>If</b> empty.</li>
+<li>Add <b>Show Notification</b> and drag it under <b>Otherwise</b>. Type <code>Finish today's goals in Clocked first</code></li>
+<li>Add <b>Go to Home Screen</b> and drag it under Otherwise too, below the notification.</li>
+<li>Tap the <b>play</b> button once and choose <b>Always Allow</b> if it asks.</li>
 </ol>
 
-<h2>4. Run it when you open a game</h2>
-<h3>iOS 27 or newer</h3>
+<h2>4. Choose the apps to block</h2>
+<h3>iOS 27</h3>
 <ol>
 <li>Open <b>Clocked Lock</b>, tap <b>Edit</b>, then <b>Automation</b>.</li>
-<li>Choose <b>App</b>. Pick the apps you want blocked, and choose <b>Is Opened</b>.</li>
-<li>If it offers to run without asking, turn that on.</li>
+<li>Tap <b>App</b>.</li>
+<li>Tap <b>Choose</b> and tick every game and social app you want blocked. If it only lets you pick one, add another App automation for each app.</li>
+<li>Make sure it's set to <b>opened</b>, not closed. Save it.</li>
+<li>If you see a choice about running without asking, turn that on.</li>
 </ol>
 <h3>iOS 26 or older</h3>
 <ol>
-<li>In Shortcuts, open the <b>Automation</b> tab and tap <b>+</b>.</li>
-<li>Choose <b>App</b>. Pick the apps you want blocked, and choose <b>Is Opened</b>.</li>
-<li>Choose <b>Run Immediately</b>, then tap <b>Next</b>.</li>
-<li>Pick <b>Clocked Lock</b>.</li>
+<li>In Shortcuts, open the <b>Automation</b> tab, tap <b>+</b>, then <b>App</b>.</li>
+<li>Tick every game and social app you want blocked, and choose <b>Is Opened</b>.</li>
+<li>Choose <b>Run Immediately</b>, tap <b>Next</b>, then pick <b>Clocked Lock</b>.</li>
 </ol>
 
-<h2>5. Try it</h2>
+<h2>5. Test the lock</h2>
 <ol>
-<li>Tomorrow, before you finish your goals, open a blocked app. It should send you back to your Home Screen.</li>
-<li>To check today instead, delete <b>clocked.txt</b> in the Files app first.</li>
+<li>In the Files app, delete <b>clocked.txt</b>.</li>
+<li>Open one of your blocked apps. It should send you to your Home Screen.</li>
+<li>Finish your goals, tap <b>Unlock my apps</b>, and open it again. It should stay open.</li>
 </ol>
 
 <h2>Good to know</h2>
-<p>It only checks when you open an app, so it won't close one you're already using.</p>
-<p>To keep watching full YouTube videos, leave YouTube off your list. In YouTube, go to You, Settings, Time management, Shorts feed limit, and pick 0 minutes.</p>
-<p>Your subjects and hours are saved only on this iPhone. Deleting Clocked from your Home Screen can delete them.</p>
+<p><b>Days off:</b> choose them in Clocked under Settings, Schedule. When you unlock, any days off right after today are unlocked too. If you skipped that, open Clocked on your day off and tap Unlock my apps.</p>
+<p><b>New apps:</b> when you download a new game, add it to the list in part 4.</p>
+<p><b>Already in an app:</b> this only checks when you open one, so it won't close an app you're using.</p>
+<p><b>YouTube:</b> leave it off your list to keep full videos. To hide the Shorts feed, open YouTube, then You, Settings, Time management, Shorts feed limit, and pick 0 minutes.</p>
+<p><b>Your hours</b> are saved only on this iPhone. Deleting Clocked from your Home Screen can delete them.</p>
 <a href="./">Back to Clocked</a>
 </body>
 </html>

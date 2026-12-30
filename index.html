@@ -96,6 +96,9 @@ select{font:inherit;color:var(--accent);background:var(--card);border:0;min-heig
 aside{width:min(300px,100%)}
 aside h2{font-size:22px;letter-spacing:-.01em;margin-bottom:6px}
 aside button{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:12px;background:var(--card);font-weight:600;padding:0 16px;text-align:left}
+.week{display:flex;justify-content:space-between;gap:4px;margin-top:12px}
+.week button{flex:1;max-width:44px;aspect-ratio:1;border-radius:50%;background:var(--track);color:var(--dim);font-weight:650;padding:0}
+.week button[aria-pressed=true]{background:var(--c);color:var(--on)}
 #clock{margin:16px 0 4px;font-weight:650}
 /* The web app: the preview's screens, filling a real phone. */
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -147,7 +150,12 @@ a.link{display:grid;align-items:center;text-decoration:none}
 
   const active = state => state.subjects.filter(s => s.percentDone < 100);
   const isMet = (state, s, now) => secondsToday(state, s.id, now) >= goalMinutes(s, now) * 60;
-  const unmet = (state, now) => active(state).filter(s => !isMet(state, s, now));
+  // The days of the week a subject has a goal. 0 is Sunday. Subjects without a list have one every day.
+  const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+  const daysOf = (s, now) => (s.nextDays && now >= s.nextDays.from ? s.nextDays.days : s.days) || EVERY_DAY;
+  const isOn = (s, now) => daysOf(s, now).includes(new Date(now).getDay());
+  const isDue = (state, s, now) => isOn(s, now) && !isMet(state, s, now);
+  const unmet = (state, now) => active(state).filter(s => isDue(state, s, now));
   const goalsDone = (state, now) => unmet(state, now).length === 0;
   const unlockedToday = (state, now) => state.unlockedOn != null && startOfDay(state.unlockedOn) === startOfDay(now);
   const emergencyActive = (state, now) => state.emergencyStartedAt != null && now >= state.emergencyStartedAt && now < state.emergencyStartedAt + EMERGENCY;
@@ -155,15 +163,16 @@ a.link{display:grid;align-items:center;text-decoration:none}
   const isBlocked = (state, now) => !goalsDone(state, now) && !unlockedToday(state, now) && !emergencyActive(state, now);
 
   function prioritized(state, now) {
-    const key = s => [isMet(state, s, now) ? 1 : 0, s.deadline == null ? Infinity : startOfDay(s.deadline), s.percentDone];
+    const key = s => [!isOn(s, now) ? 2 : isMet(state, s, now) ? 1 : 0, s.deadline == null ? Infinity : startOfDay(s.deadline), s.percentDone];
     return active(state).map(s => ({ s, k: key(s) })).sort((a, b) => {
       for (let i = 0; i < 3; i++) if (a.k[i] !== b.k[i]) return a.k[i] < b.k[i] ? -1 : 1;
       return a.s.name.localeCompare(b.s.name);
     }).map(x => x.s);
   }
 
-  // Working days left, counting from tomorrow through the deadline.
-  const daysLeft = (deadline, now) => Math.max(1, dayDiff(now, deadline));
+  // The subject's days with a goal, counting from tomorrow through the deadline.
+  const daysOn = (s, now, count) => { let on = 0; for (let i = 1; i <= count; i++) if (isOn(s, addDays(startOfDay(now), i))) on++; return Math.max(1, on); };
+  const daysLeft = (s, now) => daysOn(s, now, dayDiff(now, s.deadline));
 
   function plan(state, s, percent, now) {
     const today = goalMinutes(s, now);
@@ -171,10 +180,10 @@ a.link{display:grid;align-items:center;text-decoration:none}
     if (percent <= 0 || percent >= 100 || spent <= 0) return { minutes: today, needed: null, tooMuch: false };
     const remaining = spent / percent * (100 - percent);
     if (s.deadline != null) {
-      const needed = remaining / daysLeft(s.deadline, now);
+      const needed = remaining / daysLeft(s, now);
       return { minutes: clamp(Math.ceil(needed / 5 - 1e-9) * 5, MIN_GOAL, MAX_GOAL), needed, tooMuch: needed > MAX_GOAL };
     }
-    const eased = clamp(remaining / 7, today * 0.75, today * 1.25);
+    const eased = clamp(remaining / daysOn(s, now, 7), today * 0.75, today * 1.25);
     return { minutes: clamp(Math.round(eased / 5) * 5, MIN_GOAL, MAX_GOAL), needed: null, tooMuch: false };
   }
 
@@ -227,6 +236,13 @@ a.link{display:grid;align-items:center;text-decoration:none}
     s.goalMinutes = Math.max(today, minutes);
     s.nextGoal = minutes < today ? { minutes, from: addDays(startOfDay(now), 1) } : null;
   }
+  // Taking today off waits until tomorrow, so it can't be used to unlock apps early.
+  function setDays(s, days, now) {
+    if (!days.length) return;
+    const today = daysOf(s, now), wait = isOn(s, now) && !days.includes(new Date(now).getDay());
+    s.days = wait ? today : days;
+    s.nextDays = wait ? { days, from: addDays(startOfDay(now), 1) } : null;
+  }
   // Once the day's goals are done, apps stay open until midnight.
   function recordUnlock(state, now) {
     if (active(state).length && goalsDone(state, now) && !unlockedToday(state, now)) { state.unlockedOn = now; return true; }
@@ -242,7 +258,7 @@ a.link{display:grid;align-items:center;text-decoration:none}
     return now + (goalMinutes(left[0], now) * 60 - secondsToday(state, left[0].id, now)) * 1000;
   }
 
-  root.Planner = { emptyState, startOfDay, addDays, dayDiff, goalMinutes, seconds, secondsOnDay, secondsToday, totalSeconds, active, isMet, unmet, goalsDone,
+  root.Planner = { emptyState, startOfDay, addDays, dayDiff, goalMinutes, seconds, secondsOnDay, secondsToday, totalSeconds, active, isMet, isOn, isDue, daysOf, setDays, EVERY_DAY, unmet, goalsDone,
     unlockedToday, emergencyActive, emergencyAvailable, isBlocked, prioritized, daysLeft, plan, find, elapsed, start, stop, startBreak, endBreak, checkIn, setGoal, recordUnlock, useEmergency,
     goalUnlockDate, MIN_GOAL, MAX_GOAL, EMERGENCY };
   if (typeof module !== 'undefined') module.exports = root.Planner;
@@ -423,6 +439,16 @@ a.link{display:grid;align-items:center;text-decoration:none}
     "Start a stopwatch first to see it here.": ["Inicia un cronómetro para verlo aquí.", "Démarrez un chronomètre pour le voir ici.", "Starte zuerst eine Stoppuhr, um sie hier zu sehen.", "Inicie um cronômetro para vê-lo aqui.", "先启动秒表，才能在这里看到。"],
     "Wake screen": ["Activar pantalla", "Réveiller l’écran", "Bildschirm aufwecken", "Acender a tela", "唤醒屏幕"],
     "Dim to always-on": ["Atenuar a siempre activa", "Passer en écran permanent", "Zu Always-On dimmen", "Escurecer para sempre ativa", "进入常亮显示"],
+    "Schedule": ["Horario", "Emploi du temps", "Zeitplan", "Agenda", "日程"],
+    "Days": ["Días", "Jours", "Tage", "Dias", "日子"],
+    "Tap the days this subject has a goal.": ["Toca los días en que este tema tiene objetivo.", "Touchez les jours où ce sujet a un objectif.", "Tippe auf die Tage, an denen dieses Thema ein Ziel hat.", "Toque nos dias em que este tema tem meta.", "点选这个科目有目标的日子。"],
+    "Taking today off starts tomorrow.": ["Quitar el día de hoy se aplica desde mañana.", "Retirer aujourd’hui prendra effet demain.", "Den heutigen Tag freizunehmen gilt erst ab morgen.", "Tirar o dia de hoje só vale a partir de amanhã.", "取消今天要从明天起才生效。"],
+    "Days for new subjects": ["Días para temas nuevos", "Jours des nouveaux sujets", "Tage für neue Themen", "Dias para temas novos", "新科目的日子"],
+    "Use these days for every subject": ["Usar estos días en todos los temas", "Utiliser ces jours pour tous les sujets", "Diese Tage für alle Themen nutzen", "Usar estes dias em todos os temas", "所有科目都用这些日子"],
+    "To change one subject's days, tap its name on Home.": ["Para cambiar los días de un tema, toca su nombre en Inicio.", "Pour changer les jours d’un sujet, touchez son nom dans Accueil.", "Um die Tage eines Themas zu ändern, tippe auf „Start“ auf seinen Namen.", "Para mudar os dias de um tema, toque no nome dele em Início.", "要更改某个科目的日子，请在主页点它的名称。"],
+    "Day off today": ["Hoy libre", "Pas prévu aujourd’hui", "Heute frei", "Folga hoje", "今天休息"],
+    "Nothing is planned for today.": ["No hay nada previsto para hoy.", "Rien n’est prévu aujourd’hui.", "Für heute ist nichts geplant.", "Nada planejado para hoje.", "今天没有安排。"],
+    "Next goal: {0}": ["Próximo objetivo: {0}", "Prochain objectif : {0}", "Nächstes Ziel: {0}", "Próxima meta: {0}", "下次目标：{0}"],
     "Open Clocked": ["Abrir Clocked", "Ouvrir Clocked", "Clocked öffnen", "Abrir Clocked", "打开Clocked"],
   };
   // Which of our languages fits a phone set to, say, "es-MX".
@@ -482,6 +508,7 @@ Object.assign(Strings.WORDS, {
   "Unlock my apps": ["Desbloquear mis apps", "Déverrouiller mes apps", "Meine Apps entsperren", "Desbloquear meus apps", "解锁我的应用"],
   "Tap this once your goals are done. Your apps stay open until midnight.": ["Tócalo cuando termines tus objetivos. Tus apps quedan abiertas hasta medianoche.", "Touchez ce bouton une fois vos objectifs atteints. Vos apps restent ouvertes jusqu’à minuit.", "Tippe darauf, wenn deine Ziele geschafft sind. Deine Apps bleiben bis Mitternacht offen.", "Toque aqui quando terminar suas metas. Seus apps ficam abertos até a meia-noite.", "完成目标后点这里。应用会一直开放到午夜。"],
   "Apple's free Shortcuts app does the blocking. You set it up once.": ["La app gratuita Atajos de Apple hace el bloqueo. Se configura una sola vez.", "L’app gratuite Raccourcis d’Apple s’occupe du blocage. Vous la configurez une seule fois.", "Apples kostenlose App „Kurzbefehle“ übernimmt das Sperren. Du richtest sie einmal ein.", "O app gratuito Atalhos, da Apple, faz o bloqueio. Você configura uma vez só.", "屏蔽由Apple免费的“快捷指令”应用完成，只需设置一次。"],
+  "Days off right after today are unlocked too.": ["También se desbloquean los días libres que sigan a hoy.", "Les jours libres qui suivent sont aussi déverrouillés.", "Freie Tage direkt danach werden mit entsperrt.", "As folgas logo depois de hoje também são liberadas.", "紧接着的休息日也会一起解锁。"],
   "How to set it up": ["Cómo configurarlo", "Comment la configurer", "So richtest du sie ein", "Como configurar", "如何设置"],
   "Put Clocked on your Home Screen": ["Pon Clocked en tu pantalla de inicio", "Ajoutez Clocked à votre écran d’accueil", "Füge Clocked zum Home-Bildschirm hinzu", "Coloque o Clocked na sua Tela de Início", "把Clocked添加到主屏幕"],
   "Tap the Share button. It may be inside the ••• button.": ["Toca el botón Compartir. Puede estar dentro del botón •••.", "Touchez le bouton Partager. Il peut se trouver dans le bouton •••.", "Tippe auf „Teilen“. Der Knopf kann unter ••• stecken.", "Toque no botão Compartilhar. Ele pode estar dentro do botão •••.", "点“共享”按钮，它可能在 ••• 里面。"],
@@ -490,13 +517,19 @@ Object.assign(Strings.WORDS, {
   "Use it here instead": ["Usarlo aquí", "L’utiliser ici", "Stattdessen hier nutzen", "Usar aqui mesmo", "就在这里使用"],
   "Hours you clock here won't move to the Home Screen app.": ["Las horas que registres aquí no pasarán a la app de la pantalla de inicio.", "Les heures enregistrées ici ne passeront pas dans l’app de l’écran d’accueil.", "Zeiten, die du hier erfasst, wandern nicht in die App auf dem Home-Bildschirm.", "As horas registradas aqui não passam para o app da Tela de Início.", "在这里记录的时长不会转到主屏幕上的应用。"],
 });
-// Runs the "Clocked Unlock" shortcut and hands it today's date.
-const unlockLink = n => `<a class="go" href="shortcuts://run-shortcut?name=Clocked%20Unlock&input=text&text=${iso(n)}">${tr('Unlock my apps')}</a>`;
+// Today's date, and any days straight after it with nothing planned, so days off need no tap.
+const unlockDates = n => {
+  const list = [iso(n)], todo = P.active(state);
+  for (let i = 1; i < 7 && todo.length; i++) { const d = P.addDays(P.startOfDay(n), i); if (todo.some(s => P.isOn(s, d))) break; list.push(iso(d)); }
+  return list;
+};
+// Runs the "Clocked Unlock" shortcut and hands it those dates.
+const unlockLink = n => `<a class="go" href="shortcuts://run-shortcut?name=Clocked%20Unlock&input=text&text=${unlockDates(n).join('%20')}">${tr('Unlock my apps')}</a>`;
 const webStatus = n => {
   const left = P.unmet(state, n).length, b = P.isBlocked(state, n);
-  return `<div class="card"><div class="row" style="justify-content:flex-start"><span class="${b ? '' : 'good'}">${icon(b ? 'lock' : 'open')}</span><div><strong>${b ? tr("Finish today's goals first") : tr('Ready to unlock')}</strong>${b ? `<div class="dim small num">${left === 1 ? tr('1 goal left today') : tr('{0} goals left today', left)}</div>` : ''}</div></div>${b ? '' : unlockLink(n)}</div>`;
+  return `<div class="card"><div class="row" style="justify-content:flex-start"><span class="${b ? '' : 'good'}">${icon(b ? 'lock' : 'open')}</span><div><strong>${b ? tr("Finish today's goals first") : tr('Ready to unlock')}</strong>${b ? `<div class="dim small num">${left === 1 ? tr('1 goal left today') : tr('{0} goals left today', left)}</div>` : noneToday(n) ? `<div class="dim small">${tr('Nothing is planned for today.')}</div>` : ''}</div></div>${b ? '' : unlockLink(n)}</div>`;
 };
-const webBlocking = n => `<div class="scroll"><div class="top"><h1>${tr('Blocking')}</h1></div>${webStatus(n)}<p class="note">${tr('Tap this once your goals are done. Your apps stay open until midnight.')}</p>
+const webBlocking = n => `<div class="scroll"><div class="top"><h1>${tr('Blocking')}</h1></div>${webStatus(n)}<p class="note">${tr('Tap this once your goals are done. Your apps stay open until midnight.')} ${tr('Days off right after today are unlocked too.')}</p>
   <div class="sect">${tr('Blocking')}</div><div class="card"><p>${tr("Apple's free Shortcuts app does the blocking. You set it up once.")}</p><a class="link" href="setup.html">${tr('How to set it up')}</a></div></div>${tabs()}`;
 // Safari and the Home Screen app keep separate hours, so ask people to add it first.
 const needsInstall = () => /iPhone|iPod|iPad/.test(navigator.userAgent) && !navigator.standalone && !localStorage.getItem('clocked-here');
@@ -526,7 +559,7 @@ const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 // --- settings ---
-const defaults = () => ({ language: null, textSize: null, appearance: null, appColor: C.PALETTE[0], palette: [...C.PALETTE], newGoal: 60, keepScreenOn: false, breakButton: false, breakLength: 5 });
+const defaults = () => ({ language: null, textSize: null, appearance: null, appColor: C.PALETTE[0], palette: [...C.PALETTE], newGoal: 60, newDays: [...P.EVERY_DAY], keepScreenOn: false, breakButton: false, breakLength: 5 });
 const BREAKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 30, 45, 60];
 const SIZES = { small: .88, medium: 1, large: 1.15, xlarge: 1.3 };
 const darkMode = matchMedia('(prefers-color-scheme:dark)');
@@ -549,7 +582,7 @@ const day = (t, o = { weekday: 'long', month: 'long', day: 'numeric' }) => new D
 const due = (d, n) => { const x = P.dayDiff(n, d); return x < 0 ? tr('Overdue') : x === 0 ? tr('Due today') : x === 1 ? tr('Due tomorrow') : tr('Due in {0} days', x); };
 const iso = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
-let offset = 0, state, view = 'home', draft = null, percent = 0, picking = null, goalOpen = false, historyOpen = false;
+let offset = 0, state, view = 'home', draft = null, percent = 0, picking = null, goalOpen = false, historyOpen = false, daysUsed = false;
 let weeks = 1, back = 0; // how many weeks the Hours chart shows, and how many weeks ago it ends
 const now = () => Date.now() + offset;
 
@@ -577,7 +610,7 @@ const tabs = () => `<nav>${[['home', tr('Home')], ['hours', tr('Hours')], ['bloc
 const status = n => {
   if (web) return webStatus(n);
   const left = P.unmet(state, n).length, b = P.isBlocked(state, n);
-  const detail = P.emergencyActive(state, n) ? tr('Emergency unlock ends in {0}', clock((state.emergencyStartedAt + P.EMERGENCY - n) / 1000)) : b ? (left === 1 ? tr('1 goal left today') : tr('{0} goals left today', left)) : left ? tr('Open until midnight.') : tr('Everything for today is done.');
+  const detail = P.emergencyActive(state, n) ? tr('Emergency unlock ends in {0}', clock((state.emergencyStartedAt + P.EMERGENCY - n) / 1000)) : b ? (left === 1 ? tr('1 goal left today') : tr('{0} goals left today', left)) : left ? tr('Open until midnight.') : noneToday(n) ? tr('Nothing is planned for today.') : tr('Everything for today is done.');
   return `<div class="card row" style="justify-content:flex-start"><span class="${b ? '' : 'good'}">${icon(b ? 'lock' : 'open')}</span><div><strong>${b ? tr('Games and social are locked') : tr('Your apps are open')}</strong><div class="dim small num">${detail}</div></div></div>`;
 };
 const breakText = n => n >= state.onBreak.end ? tr("Break's over") : `${tr('Break')} ${countdown(state.onBreak.end - n)}`;
@@ -587,6 +620,11 @@ const wheels = goal => {
   return `<div class="wheels num">${column('wh', tr('hours'), [0, 1, 2, 3, 4], h)}${column('wm', tr('min'), [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], goal % 60)}</div>`;
 };
 const swatches = (act, picked) => settings.palette.map((c, i) => `<button class="sw" style="--c:${c}" data-do="${act}" data-v="${i}" aria-label="${tr(C.NAMES[i])}" aria-pressed="${picked === i}"></button>`).join('');
+// Seven round buttons, Sunday first. January 4, 2026 was a Sunday.
+const week = (act, days) => `<div class="week">${P.EVERY_DAY.map(d => { const t = new Date(2026, 0, 4 + d); return `<button data-do="${act}" data-v="${d}" aria-pressed="${days.includes(d)}" aria-label="${day(t, { weekday: 'long' })}">${day(t, { weekday: 'narrow' })}</button>`; }).join('')}</div>`;
+const flip = (days, d) => { const next = days.includes(d) ? days.filter(x => x !== d) : [...days, d].sort(); return next.length ? next : days; };
+const latestDays = s => s.nextDays ? s.nextDays.days : s.days || P.EVERY_DAY;
+const noneToday = n => P.active(state).length > 0 && !P.active(state).some(s => P.isOn(s, n));
 const choice = (id, options, value) => `<select id="${id}" data-set="${id}" aria-labelledby="${id}-l">${options.map(([v, l]) => `<option value="${v}" ${v === (value || '') ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
 
 // --- hours chart ---
@@ -619,12 +657,12 @@ const views = {
     return `<div class="scroll"><div class="top"><h1>${tr('Today')}</h1><button class="round" data-do="edit" aria-label="${tr('Add subject')}">${icon('plus')}</button></div>
     ${status(n)}
     ${run ? `<button class="card row" data-do="go" data-v="timer" style="${col(rs)};background:var(--c);color:var(--on)"><strong>${esc(rs.name)}</strong><strong class="num">${state.onBreak ? breakText(n) : clock(P.elapsed(run, n))}</strong></button>` : ''}
-    ${list.map((s, i) => { const g = P.goalMinutes(s, n), t = P.secondsToday(state, s.id, n), met = P.isMet(state, s, n), name = esc(s.name); return `<div class="card" style="${col(s)}">
-      <div class="row"><div>${i === 0 && !met ? `<div class="first">${tr('Do this first')}</div>` : ''}<button class="name" data-do="edit" data-v="${s.id}" aria-label="${tr('Edit {0}', name)}">${name}</button>
+    ${list.map((s, i) => { const g = P.goalMinutes(s, n), t = P.secondsToday(state, s.id, n), met = P.isMet(state, s, n), on = P.isOn(s, n), name = esc(s.name); return `<div class="card" style="${col(s)}">
+      <div class="row"><div>${i === 0 && !met && on ? `<div class="first">${tr('Do this first')}</div>` : ''}<button class="name" data-do="edit" data-v="${s.id}" aria-label="${tr('Edit {0}', name)}">${name}</button>
       ${s.deadline != null ? `<div class="small ${P.dayDiff(n, s.deadline) <= 1 ? 'bad' : 'dim'}">${due(s.deadline, n)}</div>` : ''}</div>
       <button class="play" data-do="start" data-v="${s.id}" ${run ? 'disabled' : ''} aria-label="${tr('Start {0}', name)}">${icon('play')}</button></div>
-      <div class="bar" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.floor(t / g / .6))}"><i style="width:${Math.min(100, t / g / .6)}%"></i></div>
-      <div class="row small dim num"><span>${tr('{0} of {1} today', dur(t), mins(g))}${met ? ` <span class="good">${tr('Done')}</span>` : ''}</span><span style="text-align:right">${tr('{0}% done', s.percentDone)}</span></div></div>`; }).join('')}
+      ${!on ? `<div class="row small dim num" style="margin-top:10px"><span>${tr('Day off today')}${t >= 60 ? ` · ${dur(t)}` : ''}</span><span style="text-align:right">${tr('{0}% done', s.percentDone)}</span></div></div>` : `<div class="bar" role="progressbar" aria-label="${name}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.floor(t / g / .6))}"><i style="width:${Math.min(100, t / g / .6)}%"></i></div>
+      <div class="row small dim num"><span>${tr('{0} of {1} today', dur(t), mins(g))}${met ? ` <span class="good">${tr('Done')}</span>` : ''}</span><span style="text-align:right">${tr('{0}% done', s.percentDone)}</span></div></div>`}`; }).join('')}
     ${state.subjects.length ? '' : `<p><strong>${tr('No subjects yet')}</strong></p><p class="dim">${tr('Add something you want to spend time on, like math or guitar.')}</p>`}
     ${done.length ? `<div class="sect">${tr('Finished')}</div>${done.map(s => `<div class="card row"><span class="dim">${esc(s.name)}</span><button class="link" data-do="reopen" data-v="${s.id}">${tr('Reopen')}</button></div>`).join('')}` : ''}
     </div>${tabs()}`;
@@ -658,6 +696,7 @@ const views = {
     <div class="set" style="padding-top:12px">${tr('Subject colors')}<div class="swatches six">${swatches('pick')}</div></div>
     <button class="link" data-do="origcolors">${tr('Put the original colors back')}</button></div><p class="note">${tr('Tap a color to change it. Subjects using it change too.')}</p>
     <div class="sect">${tr('Daily goal')}</div><div class="card"><button class="row" style="width:100%;min-height:32px;text-align:left" data-do="goalopen" aria-expanded="${goalOpen}"><span>${tr('New subjects start with')}</span><strong class="num read" id="goaltext">${mins(s.newGoal)}</strong></button>${goalOpen ? wheels(s.newGoal) : ''}</div>
+    <div class="sect">${tr('Schedule')}</div><div class="card" style="${tint(s.appColor)}">${tr('Days for new subjects')}${week('newday', s.newDays)}${state.subjects.length ? `<button class="link" style="margin-top:8px" data-do="alldays" ${daysUsed ? 'disabled' : ''}>${daysUsed ? tr('Done') : tr('Use these days for every subject')}</button>` : ''}</div><p class="note">${tr("To change one subject's days, tap its name on Home.")}</p>
     <div class="sect">${tr('Stopwatch')}</div><div class="card row"><label for="keep" style="margin:0;font-weight:400">${tr('Keep the screen on')}</label><input type="checkbox" id="keep" ${s.keepScreenOn ? 'checked' : ''}></div><p class="note">${tr('While the stopwatch is open. This uses more battery.')}</p>
     <div class="sect">${tr('Breaks')}</div><div class="card"><div class="row set"><label for="breakbtn" style="margin:0;font-weight:400">${tr('Break button')}</label><input type="checkbox" id="breakbtn" ${s.breakButton ? 'checked' : ''}></div>
     ${s.breakButton ? line('breakLength', tr('Break length'), choice('breakLength', BREAKS.map(m => [m, mins(m)]), s.breakLength)) : ''}</div><p class="note">${tr('Adds a break button to the stopwatch. Breaks pause the clock, and blocked apps stay locked.')}</p>
@@ -690,6 +729,7 @@ const views = {
     return `<div class="scroll"><div class="top"><button class="link" data-do="go" data-v="home">${tr('Cancel')}</button><strong>${d.id ? tr('Edit subject') : tr('New subject')}</strong><button class="link" data-do="saveedit">${tr('Save')}</button></div>
     <div class="card"><label for="nm">${tr('Name')}</label><input type="text" id="nm" maxlength="40" placeholder="${tr('Math, guitar, reading…')}" value="${esc(d.name)}"></div>
     <div class="card"><strong>${tr('Daily goal')}</strong>${wheels(d.goal)}<p class="dim small" id="goalnote"></p></div>
+    <div class="card" style="${tint(hexOf(d))}"><strong>${tr('Days')}</strong>${week('day', d.days)}<p class="dim small" style="margin-top:10px">${d.id && P.isOn(P.find(state, d.id), now()) && !d.days.includes(new Date(now()).getDay()) ? tr('Taking today off starts tomorrow.') : tr('Tap the days this subject has a goal.')}</p></div>
     <div class="card"><div class="row"><label for="hasdue" style="margin:0">${tr('Deadline')}</label><input type="checkbox" id="hasdue" ${d.deadline != null ? 'checked' : ''}></div>${d.deadline != null ? `<input type="date" id="due" aria-label="${tr('Due date')}" style="margin-top:12px" value="${iso(d.deadline)}">` : ''}</div>
     <div class="card"><strong>${tr('Color')}</strong><div class="swatches">${swatches('color', d.color ? -1 : d.colorIndex)}<button class="sw rainbow" style="--c:${d.color || 'var(--card)'}" data-do="pick" data-v="own" aria-label="${tr('Pick your own color')}" aria-pressed="${!!d.color}"></button></div></div>
     ${d.id ? `<button class="card bad" data-do="delete">${d.sure ? tr('Tap again to delete it and its hours') : tr('Delete subject')}</button>` : ''}</div>`;
@@ -702,7 +742,7 @@ const views = {
   },
   shield(n) {
     if (!P.isBlocked(state, n)) return views.phone(n);
-    const left = P.prioritized(state, n).filter(s => !P.isMet(state, s, n));
+    const left = P.prioritized(state, n).filter(s => P.isDue(state, s, n));
     return `<div class="shield"><div>${icon('lock')}</div><h2>${tr("Finish today's goals first")}</h2><p class="num" style="color:#b9bec9">${left.slice(0, 3).map(s => tr('{0}: {1} left', esc(s.name), mins(Math.ceil((P.goalMinutes(s, n) * 60 - P.secondsToday(state, s.id, n)) / 60)))).join('<br>')}${left.length > 3 ? `<br>${tr('and {0} more', left.length - 3)}` : ''}</p><button class="main" style="background:#fff;color:#111" data-do="go" data-v="phone">${tr('OK')}</button></div>`;
   },
 };
@@ -716,7 +756,7 @@ function showPlan() {
   const s = P.find(state, state.pendingCheckIn), p = P.plan(state, s, percent, now());
   $('#pct').textContent = percent + '%';
   const why = percent === 0 ? tr('Clocked needs some progress before it can adjust your goal.') : p.tooMuch ? tr("To finish on time you'd need about {0} a day. Consider moving the deadline.", mins(Math.floor(p.needed))) : s.deadline != null ? tr('At this pace, that finishes it by the deadline.') : tr('Based on your pace. Without a deadline, goals change a little at a time.');
-  $('#plan').innerHTML = percent >= 100 ? `<strong>${tr('All done')}</strong><p class="dim">${tr('It moves to Finished and stops counting toward your goals.')}</p>` : `<strong class="num">${tr("Tomorrow's goal: {0}", mins(p.minutes))}</strong><p class="dim">${why}</p>`;
+  $('#plan').innerHTML = percent >= 100 ? `<strong>${tr('All done')}</strong><p class="dim">${tr('It moves to Finished and stops counting toward your goals.')}</p>` : `<strong class="num">${tr(P.isOn(s, P.addDays(now(), 1)) ? "Tomorrow's goal: {0}" : 'Next goal: {0}', mins(p.minutes))}</strong><p class="dim">${why}</p>`;
 }
 
 // --- scroll wheels ---
@@ -741,6 +781,7 @@ function setUpWheels() {
   for (const w of [wh, wm]) {
     let timer, from = null, moved = false;
     w.addEventListener('scroll', () => {
+      if (!w.isConnected) return; // A wheel that just left the screen would read as 0.
       shade(w); read(); clearTimeout(timer);
       // Once it stops, roll back from times that aren't allowed: 0 minutes, or over 4 hours.
       timer = setTimeout(() => { if (w.isConnected && from === null) place(true); }, 160);
@@ -854,11 +895,14 @@ function draw() {
   setUpWheels(); setUpDisc();
 }
 const actions = {
-  go(v) { view = v === 'home' && state.pendingCheckIn ? 'checkin' : v; goalOpen = historyOpen = false; weeks = 1; back = 0; },
+  go(v) { view = v === 'home' && state.pendingCheckIn ? 'checkin' : v; goalOpen = historyOpen = daysUsed = false; weeks = 1; back = 0; },
   page(v) { slide(+v); },
   zoom(v) { if (view !== 'hours') actions.go('hours'); zoomTo(weeks + +v); },
   usehere() { localStorage.setItem('clocked-here', '1'); view = 'home'; },
   history() { historyOpen = !historyOpen; },
+  day(v) { draft.days = flip(draft.days, +v); },
+  newday(v) { settings.newDays = flip(settings.newDays, +v); daysUsed = false; },
+  alldays() { state.subjects.forEach(s => P.setDays(s, [...settings.newDays], now())); daysUsed = true; },
   skip(v) { offset += v * 60e3; },
   morning() { offset = P.addDays(P.startOfDay(now()), 1) + 8 * 3600e3 - Date.now(); },
   reset() { offset = 0; state = sample(); view = 'home'; },
@@ -871,7 +915,7 @@ const actions = {
   emergency() { P.useEmergency(state, now()); },
   reopen(id) { P.find(state, id).percentDone = 90; },
   open(v, el) { if (v === 'home') return actions.go('home'); if (v === 'app' && P.isBlocked(state, now())) view = 'shield'; else $('#note').textContent = tr('{0} would open.', el.dataset.l); },
-  edit(id) { const s = P.find(state, id), g = s ? (s.nextGoal ? s.nextGoal.minutes : s.goalMinutes) : settings.newGoal; draft = s ? { id, name: s.name, colorIndex: s.colorIndex, color: s.color || null, deadline: s.deadline, goal: g, was: g } : { name: '', colorIndex: state.subjects.length % 6, color: null, deadline: null, goal: g }; view = 'edit'; },
+  edit(id) { const s = P.find(state, id), g = s ? (s.nextGoal ? s.nextGoal.minutes : s.goalMinutes) : settings.newGoal; draft = s ? { id, name: s.name, colorIndex: s.colorIndex, color: s.color || null, deadline: s.deadline, goal: g, was: g, days: latestDays(s) } : { name: '', colorIndex: state.subjects.length % 6, color: null, deadline: null, goal: g, days: settings.newDays }; view = 'edit'; },
   color(v) { draft.colorIndex = +v; draft.color = null; },
   // v is "own" for this subject, "app" for the app color, or which default color to change.
   pick(v) {
@@ -893,6 +937,7 @@ const actions = {
     let s = P.find(state, draft.id);
     if (!s) state.subjects.push(s = { id: 'u' + Date.now(), goalMinutes: draft.goal, nextGoal: null, percentDone: 0 });
     else if (draft.goal !== draft.was) P.setGoal(s, draft.goal, now());
+    if (!draft.id) s.days = draft.days; else if (String(draft.days) !== String(latestDays(s))) P.setDays(s, draft.days, now());
     Object.assign(s, { name, colorIndex: draft.colorIndex, color: draft.color, deadline: draft.deadline }); view = 'home';
   },
 };
