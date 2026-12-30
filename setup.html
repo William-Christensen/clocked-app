@@ -20,15 +20,43 @@ li::marker{font-weight:650;color:var(--accent)}
 .dim{color:var(--dim)}
 a{color:var(--accent);font-weight:600;display:inline-flex;align-items:center;min-height:44px}
 code{font:inherit;font-weight:650;background:var(--page);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+.paste{background:var(--card);border-radius:18px;padding:16px;margin:0 0 12px}
+.paste p{-webkit-user-select:text;user-select:text}
+button{font:inherit;font-weight:650;color:var(--page);background:var(--accent);border:0;border-radius:12px;min-height:46px;width:100%;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 </style>
 </head>
 <body>
 <a href="./">Back to Clocked</a>
 <h1>Set up blocking</h1>
 <p>You make two shortcuts, then tell your iPhone which apps to block. You only do this once.</p>
-<p class="dim">These steps are for iOS 27. Older iPhones are different in part 4. Some buttons may have slightly different names.</p>
 
-<h2>1. Make the unlock shortcut</h2>
+<h2>The quick way</h2>
+<p>If Shortcuts shows a box where you describe what you want, paste these in. If you don't see the box, <a href="#hand" style="display:inline;min-height:0">make them by hand</a>.</p>
+
+<h3>1. The unlock shortcut</h3>
+<p>In Shortcuts, tap <b>+</b>, paste this, and send it.</p>
+<div class="paste"><p id="p1">Make a shortcut named "Clocked Unlock" that receives text as input. Save the input text to a file named clocked.txt in the Shortcuts folder in iCloud Drive. Don't ask where to save, and overwrite the file if it already exists. Then go to the Home Screen.</p><button data-copy="p1">Copy</button></div>
+<p>Check that its name is exactly <code>Clocked Unlock</code>. If it isn't, rename it, or Clocked can't find it.</p>
+<p><b>Test it:</b> in Clocked, tap <b>Unlock my apps</b>. It shows when your goals are done, or before you've added any subjects. Allow anything it asks. Then look in the Files app, under iCloud Drive, Shortcuts. <b>clocked.txt</b> should have today's date in it.</p>
+
+<h3>2. The lock shortcut</h3>
+<p>Tap <b>+</b> again and paste this.</p>
+<div class="paste"><p id="p2">Make a shortcut named "Clocked Lock". Get the file clocked.txt from the Shortcuts folder in iCloud Drive, and don't show an error if it isn't there. Get the text from that file. Format the current date as yyyy-MM-dd. If the text contains that date, do nothing. Otherwise, show a notification that says "Finish today's goals in Clocked first", then go to the Home Screen.</p><button data-copy="p2">Copy</button></div>
+
+<h3>3. Choose the apps</h3>
+<p>In the same Clocked Lock shortcut, ask for this change. Put in your own apps first.</p>
+<div class="paste"><p id="p3">Run this shortcut automatically, without asking me, every time I open Instagram, TikTok, or Snapchat.</p><button data-copy="p3">Copy</button></div>
+<p>If it doesn't add them, tap <b>Edit</b>, <b>Automation</b>, <b>App</b>, and pick the apps yourself. Choose <b>opened</b>, not closed.</p>
+
+<h3>4. Test the lock</h3>
+<p>Delete <b>clocked.txt</b> in the Files app, then open one of those apps. It should send you to your Home Screen.</p>
+<p>If something's wrong, tap <b>Edit</b> on the shortcut and compare it with the steps below.</p>
+
+<h2 id="hand">By hand</h2>
+<p class="dim">Skip this if the quick way worked. Some buttons may have slightly different names.</p>
+
+<h3>Part 1. Make the unlock shortcut</h3>
 <ol>
 <li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li>
 <li>Tap the name at the top, tap <b>Rename</b>, and type exactly <code>Clocked Unlock</code></li>
@@ -43,14 +71,14 @@ code{font:inherit;font-weight:650;background:var(--page);border-radius:6px;paddi
 <li>Tap <b>Done</b>.</li>
 </ol>
 
-<h2>2. Test the unlock</h2>
+<h3>Part 2. Test the unlock</h3>
 <ol>
 <li>Open Clocked. When it says <b>Ready to unlock</b>, tap <b>Unlock my apps</b>. It says this when your goals are done, or before you've added any subjects.</li>
 <li>If your iPhone asks for permission, tap <b>Always Allow</b>. You should end up on your Home Screen.</li>
 <li>Open the <b>Files</b> app, then iCloud Drive, then Shortcuts. <b>clocked.txt</b> should have today's date in it.</li>
 </ol>
 
-<h2>3. Make the lock shortcut</h2>
+<h3>Part 3. Make the lock shortcut</h3>
 <ol>
 <li>In Shortcuts, tap <b>+</b> and rename it <code>Clocked Lock</code></li>
 <li>Add <b>Get File from Folder</b>. Pick the <b>Shortcuts</b> folder and type <code>clocked.txt</code> as the file path. Tap its arrow and turn <b>Error If Not Found</b> off.</li>
@@ -63,7 +91,7 @@ code{font:inherit;font-weight:650;background:var(--page);border-radius:6px;paddi
 <li>Tap the <b>play</b> button once and choose <b>Always Allow</b> if it asks.</li>
 </ol>
 
-<h2>4. Choose the apps to block</h2>
+<h3>Part 4. Choose the apps to block</h3>
 <h3>iOS 27</h3>
 <ol>
 <li>Open <b>Clocked Lock</b>, tap <b>Edit</b>, then <b>Automation</b>.</li>
@@ -79,7 +107,7 @@ code{font:inherit;font-weight:650;background:var(--page);border-radius:6px;paddi
 <li>Choose <b>Run Immediately</b>, tap <b>Next</b>, then pick <b>Clocked Lock</b>.</li>
 </ol>
 
-<h2>5. Test the lock</h2>
+<h3>Part 5. Test the lock</h3>
 <ol>
 <li>In the Files app, delete <b>clocked.txt</b>.</li>
 <li>Open one of your blocked apps. It should send you to your Home Screen.</li>
@@ -88,10 +116,19 @@ code{font:inherit;font-weight:650;background:var(--page);border-radius:6px;paddi
 
 <h2>Good to know</h2>
 <p><b>Days off:</b> choose them in Clocked under Settings, Schedule. When you unlock, any days off right after today are unlocked too. If you skipped that, open Clocked on your day off and tap Unlock my apps.</p>
-<p><b>New apps:</b> when you download a new game, add it to the list in part 4.</p>
+<p><b>New apps:</b> when you download a new game, add it to the apps for Clocked Lock.</p>
 <p><b>Already in an app:</b> this only checks when you open one, so it won't close an app you're using.</p>
 <p><b>YouTube:</b> leave it off your list to keep full videos. To hide the Shorts feed, open YouTube, then You, Settings, Time management, Shorts feed limit, and pick 0 minutes.</p>
 <p><b>Your hours</b> are saved only on this iPhone. Deleting Clocked from your Home Screen can delete them.</p>
 <a href="./">Back to Clocked</a>
+<script>
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const p = document.getElementById(b.dataset.copy);
+  try { await navigator.clipboard.writeText(p.textContent); b.textContent = 'Copied'; }
+  catch { getSelection().selectAllChildren(p); b.textContent = 'Now tap Copy above the text'; }
+  setTimeout(() => { b.textContent = 'Copy'; }, 2500);
+});
+</script>
 </body>
 </html>
